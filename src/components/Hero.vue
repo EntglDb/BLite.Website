@@ -1,76 +1,72 @@
 <script setup lang="ts">
-const goGithub = () => window.open('https://github.com/EntglDb/BLite', '_blank');
+import { ArrowUpRight } from 'lucide-vue-next'
+
+const VERSION = '5.4.0'
+
+const results = [
+  { id: '6750a1c2e4b0f3', customer: 'Ada', total: '128.40', placed: '2026-11-28' },
+  { id: '6750a0f7e4b0e9', customer: 'Ada', total: '42.50', placed: '2026-11-12' },
+]
 </script>
 
 <template>
   <section class="hero">
-    <div class="hero-bg">
-      <div class="aurora-layer"></div>
-      <div class="glow-orb orb-1"></div>
-      <div class="glow-orb orb-2"></div>
-      <div class="rising-sun"></div>
-    </div>
-    
-    <div class="container hero-content">
-      <div class="badge animate-fade-in" style="animation-delay: 0.1s">
-        <span class="badge-dot"></span> v5.1.0 Released — UpsertAsync/UpsertBulkAsync (single-lookup insert-or-replace), AES-256-GCM encryption at rest, Audit Trail, GDPR compliance primitives
-      </div>
-      
-      <h1 class="hero-title animate-fade-in" style="animation-delay: 0.2s">
-        Sky is <span class="brand-gradient">Blite</span>,<br/>
-        no Clouds today
-      </h1>
-      
-      <p class="hero-subtitle animate-fade-in" style="animation-delay: 0.3s">
-        The embedded NoSQL database for .NET.<br/>
-        Zero allocation, local-first, cloud-free.
-      </p>
-      
-      <div class="hero-actions animate-fade-in" style="animation-delay: 0.4s">
-        <router-link to="/docs/getting-started" class="btn btn-primary">Get Started</router-link>
-        <button class="btn btn-secondary" @click="goGithub">View on GitHub</button>
+    <div class="container hero-grid">
+      <div class="hero-copy animate-fade-in">
+        <p class="eyebrow">Sky is Blite, no clouds today</p>
+        <h1 class="hero-title">The document database that runs inside your .NET process</h1>
+        <p class="hero-subtitle">
+          ACID transactions, LINQ over B-tree indexes and compile-time BSON mappers in one
+          NuGet package. No server to run, no cloud to call.
+        </p>
+        <div class="hero-actions">
+          <router-link to="/docs/getting-started" class="btn btn-primary">Get started</router-link>
+          <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener" class="btn btn-secondary">
+            GitHub <ArrowUpRight :size="16" :stroke-width="1.5" />
+          </a>
+        </div>
+        <p class="release">
+          <router-link to="/docs/transactions">{{ VERSION }}</router-link>
+          <span>write-write conflict detection, WAL sync modes, order-preserving dynamic index keys</span>
+        </p>
       </div>
 
-      <div class="code-preview animate-fade-in" style="animation-delay: 0.5s">
-        <div class="code-header">Quick Start</div>
-        <pre><code>dotnet add package BLite
+      <div class="window animate-fade-in" style="animation-delay: 80ms" aria-label="Example: querying orders with BLite">
+        <div class="window-bar">
+          <span class="file">Program.cs</span>
+          <span class="offset">net10.0 · BLite {{ VERSION }}</span>
+        </div>
+        <pre class="code"><code><span class="c-muted">$ dotnet add package BLite</span>
 
-<span class="code-keyword">using</span> <span class="code-type">BLite.Core</span>;
+<span class="k">public partial class</span> <span class="t">ShopDb</span> : <span class="t">DocumentDbContext</span>
+{
+    <span class="k">public</span> <span class="t">DocumentCollection</span>&lt;<span class="t">ObjectId</span>, <span class="t">Order</span>&gt; Orders { <span class="k">get</span>; <span class="k">set</span>; } = <span class="k">null</span>!;
+    <span class="k">public</span> <span class="t">ShopDb</span>(<span class="t">string</span> path) : <span class="k">base</span>(path) { }
 
-<span class="code-keyword">var</span> db = <span class="code-keyword">new</span> <span class="code-type">DocumentDb</span>(<span class="code-string">"mydb.blite"</span>);
-<span class="code-keyword">var</span> users = db.GetCollection&lt;<span class="code-type">User</span>&gt;();
-<span class="code-keyword">await</span> users.InsertAsync(<span class="code-keyword">new</span> <span class="code-type">User</span> { Name = <span class="code-string">"Alice"</span> });</code></pre>
-      </div>
+    <span class="k">protected override void</span> OnModelCreating(<span class="t">ModelBuilder</span> b)
+        =&gt; b.Entity&lt;<span class="t">Order</span>&gt;().HasIndex(o =&gt; o.Customer);
+}
 
-      <div class="hero-stats animate-fade-in" style="animation-delay: 0.6s">
-        <div class="stat">
-          <div class="stat-value">0</div>
-          <div class="stat-label">Allocations</div>
-        </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-value">CDC</div>
-          <div class="stat-label">Streams</div>
-        </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-value">BSON</div>
-          <div class="stat-label">Native</div>
-        </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-value">ACID</div>
-          <div class="stat-label">Transactions</div>
-        </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-value">KV</div>
-          <div class="stat-label">Store</div>
-        </div>
-        <div class="stat-sep"></div>
-        <div class="stat">
-          <div class="stat-value">NS2.1</div>
-          <div class="stat-label">Compatible</div>
+<span class="k">await using var</span> db = <span class="k">new</span> <span class="t">ShopDb</span>(<span class="s">"shop.blite"</span>);
+<span class="k">await</span> db.Orders.InsertAsync(<span class="k">new</span> <span class="t">Order</span> { Customer = <span class="s">"Ada"</span>, Total = <span class="n">42.50m</span> });
+<span class="k">await</span> db.SaveChangesAsync();
+
+<span class="k">var</span> recent = <span class="k">await</span> db.Orders.AsQueryable()
+    .Where(o =&gt; o.Customer == <span class="s">"Ada"</span>)
+    .OrderByDescending(o =&gt; o.Placed)
+    .Take(<span class="n">2</span>)
+    .ToListAsync();</code></pre>
+        <div class="result">
+          <div class="result-head">
+            <span>recent</span>
+            <span class="offset">2 documents · from idx_Customer</span>
+          </div>
+          <div v-for="r in results" :key="r.id" class="doc">
+            <span class="offset">{{ r.id }}…</span>
+            <span class="doc-field"><span class="c-muted">Customer</span> {{ r.customer }}</span>
+            <span class="doc-field num"><span class="c-muted">Total</span> {{ r.total }}</span>
+            <span class="doc-field num"><span class="c-muted">Placed</span> {{ r.placed }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -79,281 +75,151 @@ const goGithub = () => window.open('https://github.com/EntglDb/BLite', '_blank')
 
 <style scoped>
 .hero {
-  position: relative;
-  min-height: 100vh;
-  display: flex;
+  padding: 96px 0 80px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
   align-items: center;
-  justify-content: center;
-  padding-top: 60px;
-  overflow: hidden;
 }
 
-.hero-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(circle at 50% 80%, #1a0f0f 0%, var(--bg-primary) 70%);
-}
-
-.aurora-layer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 50%;
-  background: linear-gradient(180deg, transparent 0%, var(--blite-red-dark) 100%);
-  opacity: 0.3;
-}
-
-.glow-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  animation: glowPulse 8s infinite ease-in-out;
-}
-
-.orb-1 {
-  width: 500px;
-  height: 500px;
-  background: var(--blite-red);
-  top: -150px;
-  right: -100px;
-  opacity: 0.2;
-}
-
-.orb-2 {
-  width: 400px;
-  height: 400px;
-  background: var(--blite-red-glow);
-  bottom: -100px;
-  left: -100px;
-  opacity: 0.25;
-  animation-delay: 2s;
-}
-
-.rising-sun {
-  position: absolute;
-  bottom: 10%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 200px;
-  height: 100px;
-  background: radial-gradient(ellipse at 50% 100%, var(--blite-red) 0%, transparent 70%);
-  opacity: 0.4;
-  filter: blur(40px);
-}
-
-.hero-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 10;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  background: rgba(231, 76, 60, 0.1);
-  border: 1px solid rgba(231, 76, 60, 0.3);
-  border-radius: 100px;
-  font-size: 0.85rem;
-  color: var(--blite-red);
-  margin-bottom: 24px;
-}
-
-.badge-dot {
-  width: 6px;
-  height: 6px;
-  background-color: var(--blite-red);
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--blite-red);
-  animation: glowPulse 2s infinite;
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--blite-red-ink);
+  margin-bottom: 20px;
 }
 
 .hero-title {
-  font-size: 4.5rem;
-  line-height: 1.1;
-  font-weight: 800;
-  margin-bottom: 24px;
-  letter-spacing: -1.5px;
+  font-size: 52px;
+  line-height: 1.06;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  margin-bottom: 20px;
 }
 
 .hero-subtitle {
-  font-size: 1.25rem;
+  font-size: 18px;
+  line-height: 1.6;
   color: var(--text-secondary);
-  max-width: 650px;
-  margin-bottom: 40px;
-  line-height: 1.7;
+  max-width: 34rem;
+  margin-bottom: 32px;
 }
 
 .hero-actions {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   margin-bottom: 40px;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 52px;
-  padding: 0 36px;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  text-decoration: none;
+.release {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 32rem;
 }
 
-.btn-primary {
-  background: var(--blite-red);
-  color: white;
+.release a {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(231, 76, 60, 0.4);
-  background: var(--blite-red-glow);
-}
+.release a:hover { color: var(--text-primary); }
 
-.btn-secondary {
-  background: transparent;
-  color: var(--text-primary);
-  border: 1px solid rgba(231, 76, 60, 0.4);
-}
-
-.btn-secondary:hover {
-  border-color: var(--blite-red);
-  background: rgba(231, 76, 60, 0.1);
-}
-
-.code-preview {
-  width: 100%;
-  max-width: 600px;
-  margin-bottom: 60px;
-  background: rgba(10, 10, 10, 0.6);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 12px;
+/* ── The window: the one rich moment ─────────────────── */
+.window {
+  background: var(--code-bg);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
   overflow: hidden;
-  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
 }
 
-.code-header {
-  padding: 12px 20px;
-  background: rgba(231, 76, 60, 0.1);
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
+.window-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-deep);
+}
+
+.file {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--blite-red);
-}
-
-.code-preview pre {
-  padding: 24px;
-  margin: 0;
-  overflow-x: auto;
-}
-
-.code-preview code {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  line-height: 1.6;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
-.code-keyword { color: var(--blite-red); }
-.code-type { color: #06b6d4; }
-.code-string { color: #a1a1aa; }
-
-.hero-stats {
-  display: flex;
-  align-items: center;
-  gap: 40px;
-  padding-top: 40px;
-  border-top: 1px solid rgba(231, 76, 60, 0.2);
+.code {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
 }
 
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-value {
-  font-size: 1.75rem;
-  font-weight: 700;
+.code code {
   font-family: var(--font-mono);
-  color: var(--blite-red);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #d9d2c6;
 }
 
-.stat-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
+.k { color: var(--code-keyword); }
+.t { color: var(--code-type); }
+.s { color: var(--code-string); }
+.n { color: var(--code-number); }
+.c-muted { color: var(--code-comment); }
+
+.result {
+  border-top: 1px solid var(--hairline);
+  background: var(--bg-card);
+  padding: 12px 20px 16px;
 }
 
-.stat-sep {
-  width: 1px;
-  height: 40px;
-  background: rgba(231, 76, 60, 0.2);
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.doc {
+  display: grid;
+  grid-template-columns: 136px 1fr 1fr 1.3fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.doc:first-of-type { border-top: none; }
+
+.doc-field .c-muted { margin-right: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+  .hero-title { font-size: 44px; }
 }
 
 @media (max-width: 768px) {
-  .hero {
-    padding-top: 40px;
-    padding-bottom: 40px;
-  }
-
-  .badge {
-    font-size: 0.78rem;
-    padding: 5px 12px;
-    text-align: center;
-    white-space: normal;
-    text-align: center;
-    max-width: 90vw;
-  }
-
-  .hero-title {
-    font-size: 2.4rem;
-    letter-spacing: -0.5px;
-  }
-
-  .hero-subtitle {
-    font-size: 1rem;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    max-width: 320px;
-  }
-
-  .code-preview {
-    max-width: 100%;
-  }
-
-  .hero-stats {
-    flex-wrap: wrap;
-    gap: 16px;
-    justify-content: center;
-  }
-
-  .stat-sep {
-    display: none;
-  }
-
-  .stat {
-    min-width: 80px;
-    align-items: center;
-  }
+  .hero { padding: 56px 0 56px; }
+  .hero-title { font-size: 36px; }
+  .hero-subtitle { font-size: 16px; }
+  .release { flex-direction: column; gap: 4px; }
+  .code code { font-size: 12px; }
+  .doc { grid-template-columns: 1fr 1fr; row-gap: 2px; }
+  .doc .offset { grid-column: 1 / -1; }
+  .doc-field:last-child { display: none; }
 }
 </style>

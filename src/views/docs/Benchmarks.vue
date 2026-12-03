@@ -1,23 +1,28 @@
 <template>
-  <div class="doc-page">
-    <h1>⚡ <span class="title-gradient">Benchmarks</span></h1>
-    <p class="lead">BLite performance benchmarks vs <strong>LiteDB 5.0.21</strong>, <strong>SQLite+JSON</strong> (Microsoft.Data.Sqlite + System.Text.Json), <strong>Couchbase Lite 4.0.3</strong>, and <strong>DuckDB 1.3.0</strong> using BenchmarkDotNet on .NET 10.</p>
+  <div class="doc-page doc-page--wide">
+    <h1>Benchmarks</h1>
+    <p class="lead">BLite measured against LiteDB 5.0.21, SQLite with JSON documents (Microsoft.Data.Sqlite + System.Text.Json), Couchbase Lite 4.0.3 and DuckDB 1.3.0, with BenchmarkDotNet on .NET 10. All numbers come from <a href="https://github.com/EntglDb/BLite/blob/main/BENCHMARKS.md" target="_blank" rel="noopener">BENCHMARKS.md</a>.</p>
 
     <div class="info-box">
-      <div class="info-header">📊 Benchmark Environment</div>
+      <div class="info-header">Benchmark environment</div>
       <ul>
         <li><strong>OS:</strong> Windows 11 (10.0.22631.6649 / 23H2)</li>
-        <li><strong>CPU:</strong> Intel Core i7-13800H — 14 physical cores, 20 logical @ 2.50GHz</li>
+        <li><strong>CPU:</strong> Intel Core i7-13800H, 14 physical cores, 20 logical, 2.50 GHz</li>
         <li><strong>Runtime:</strong> .NET 10.0.4 (X64 RyuJIT x86-64-v3)</li>
         <li><strong>BenchmarkDotNet:</strong> v0.15.8</li>
-        <li><strong>Last Run:</strong> March 17, 2026</li>
+        <li><strong>Run:</strong> March 17, 2026</li>
       </ul>
-      <p style="margin-top:12px"><strong>Engines:</strong> BLite (source-generated mappers) · LiteDB 5.0.21 (<code>Connection=direct</code>) · SQLite Microsoft.Data.Sqlite 10.0.2 + Dapper 2.1.66 (JSON blobs) · Couchbase Lite 4.0.3 (NetDesktop) · DuckDB 1.3.0 (<code>DuckDB.NET.Data.Full</code>)</p>
+      <p><strong>Engines:</strong> BLite (source-generated mappers) · LiteDB 5.0.21 (<code>Connection=direct</code>) · SQLite, Microsoft.Data.Sqlite 10.0.2 + Dapper 2.1.66 (JSON blobs) · Couchbase Lite 4.0.3 (NetDesktop) · DuckDB 1.3.0 (<code>DuckDB.NET.Data.Full</code>)</p>
+    </div>
+
+    <div class="warning-box">
+      <div class="warning-header">Measured before 5.x</div>
+      <p>This run is from March 17, 2026, before BLite 5.0.0 (June 2026). Later releases change the write path: in 5.4.0, write-write conflict detection makes single inserts into typed collections about 20% slower, and the default WAL sync mode costs about 25% in a single-thread insert benchmark on macOS (5.4.0 upgrade notes). The tables below have not been re-run since.</p>
     </div>
 
     <section>
-      <h2>Document Schema</h2>
-      <p>All benchmarks use a realistic e-commerce <code>CustomerOrder</code> document (~1–2 KB each):</p>
+      <h2>Document schema</h2>
+      <p>Every benchmark uses an e-commerce <code>CustomerOrder</code> document of about 1–2 KB:</p>
       <pre><code>CustomerOrder
 ├── Id, OrderNumber, PlacedAt, Status, Currency
 ├── Subtotal, TaxAmount, Total
@@ -27,261 +32,304 @@
 ├── Shipping (ShippingInfo)
 │   ├── Carrier, TrackingNumber, EstimatedDelivery
 │   └── Destination (PostalAddress)
-├── Lines (List&lt;OrderLine&gt; — 5 items)
-│   └── each: Sku, ProductName, Qty, UnitPrice, Subtotal, Tags[3]
-├── Notes (List&lt;OrderNote&gt; — 2 items)
+├── Lines (List&lt;OrderLine&gt;, 5 items)
+│   └── each: Sku, ProductName, Quantity, UnitPrice, Subtotal, Tags[3]
+├── Notes (List&lt;OrderNote&gt;, 2 items)
+│   └── each: Author, Text, CreatedAt
 └── Tags (List&lt;string&gt;)</code></pre>
-      <p>1000 documents. Status distribution: ~25% each across <code>pending</code> · <code>confirmed</code> · <code>shipped</code> · <code>delivered</code>.</p>
+      <p>1,000 documents, with status spread about 25% each over <code>pending</code>, <code>confirmed</code>, <code>shipped</code> and <code>delivered</code>.</p>
     </section>
 
     <section>
       <h2>Summary</h2>
-      <div class="highlights">
-        <div class="highlight">
-          <div class="highlight-value">5.1x</div>
-          <div class="highlight-label">vs LiteDB Single Insert</div>
+      <p>Mean time of the other engine divided by BLite's, from the tables below.</p>
+      <div class="summary">
+        <div class="summary-item">
+          <div class="summary-value">5.06×</div>
+          <div class="summary-label">LiteDB, single insert</div>
         </div>
-        <div class="highlight">
-          <div class="highlight-value">~45x</div>
-          <div class="highlight-label">vs SQLite Single Insert</div>
+        <div class="summary-item">
+          <div class="summary-value">45.15×</div>
+          <div class="summary-label">SQLite+JSON, single insert</div>
         </div>
-        <div class="highlight">
-          <div class="highlight-value">5.6x</div>
-          <div class="highlight-label">vs LiteDB FindById</div>
+        <div class="summary-item">
+          <div class="summary-value">5.60×</div>
+          <div class="summary-label">LiteDB, FindById</div>
         </div>
-        <div class="highlight">
-          <div class="highlight-value">3.4x</div>
-          <div class="highlight-label">vs LiteDB Scan</div>
+        <div class="summary-item">
+          <div class="summary-value">3.38×</div>
+          <div class="summary-label">LiteDB, scan by status</div>
         </div>
-        <div class="highlight">
-          <div class="highlight-value">6.5x</div>
-          <div class="highlight-label">vs LiteDB Top-10 OLAP</div>
+        <div class="summary-item">
+          <div class="summary-value">6.49×</div>
+          <div class="summary-label">LiteDB, top-10 by total</div>
         </div>
-        <div class="highlight">
-          <div class="highlight-value">480x</div>
-          <div class="highlight-label">vs DuckDB Top-10 OLAP</div>
+        <div class="summary-item">
+          <div class="summary-value">480.71×</div>
+          <div class="summary-label">DuckDB, top-10 by total</div>
         </div>
       </div>
     </section>
 
     <section>
-      <h2>Insert Performance</h2>
+      <h2>Insert performance</h2>
+      <p>Insert benchmarks run with the <code>InProcess</code> toolchain, one invocation per iteration.</p>
 
-      <h3>Single Document Insert</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>164.6 μs</code></td><td>215.79 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>826.9 μs</code></td><td>57.4 KB</td><td><span class="badge-slow">5.06x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>7,380.1 μs</code></td><td>27.36 KB</td><td><span class="badge-slow">45.15x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>466.6 μs</code></td><td>61.57 KB</td><td><span class="badge-slow">2.85x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>28,218.2 μs</code></td><td>27.84 KB</td><td><span class="badge-slow">172.64x slower</span></td></tr>
-        </tbody>
-      </table>
+      <h3>Single document insert</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>164.6 μs</td><td>215.79 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>826.9 μs</td><td>57.4 KB</td><td>5.06× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>7,380.1 μs</td><td>27.36 KB</td><td>45.15× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>466.6 μs</td><td>61.57 KB</td><td>2.85× slower</td></tr>
+            <tr><td>DuckDB</td><td>28,218.2 μs</td><td>27.84 KB</td><td>172.64× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-      <h3>Batch Insert (1000 Documents, 1 Transaction)</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Gen0</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>14,086 μs</code></td><td><strong>31,312 KB</strong></td><td>2000</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>27,047 μs</code></td><td>32,993 KB</td><td>2000</td><td><span class="badge-slow">1.93x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>25,008 μs</code></td><td>6,296 KB</td><td>0</td><td><span class="badge-slow">1.78x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>91,217 μs</code></td><td>32,548 KB</td><td>2000</td><td><span class="badge-slow">6.51x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>361,785 μs</code></td><td>4,512 KB</td><td>0</td><td><span class="badge-slow">25.80x slower</span></td></tr>
-        </tbody>
-      </table>
+      <h3>Batch insert (1,000 documents, one transaction)</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Gen0</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>14,086 μs</td><td>31,312 KB</td><td>2000</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>27,047 μs</td><td>32,993 KB</td><td>2000</td><td>1.93× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>25,008 μs</td><td>6,296 KB</td><td>0</td><td>1.78× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>91,217 μs</td><td>32,548 KB</td><td>2000</td><td>6.51× slower</td></tr>
+            <tr><td>DuckDB</td><td>361,785 μs</td><td>4,512 KB</td><td>0</td><td>25.80× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-      <div class="warning-box">
-        <div class="warning-header">⚠️ Note on SQLite allocations</div>
-        <p>SQLite reports minimal managed allocations because work is delegated to its native C library. Unmanaged memory is not captured by BenchmarkDotNet. BLite allocations are fully measured (100% managed code).</p>
+      <div class="note-box">
+        <div class="info-header">Native allocations are not counted</div>
+        <p>SQLite and DuckDB do their work in native C/C++ libraries, and BenchmarkDotNet measures only managed allocations, so their numbers leave most of their memory out. BLite is managed code, so its allocations are counted in full.</p>
       </div>
       <div class="info-box">
-        <div class="info-header">📊 BLite batch allocation history</div>
-        <p>Batch-1000 allocated <strong>64,160 KB</strong> before the WAL page buffer reuse optimisation (March 2026), which reduced it to <strong>31,242 KB (-51%)</strong>. Each page is now written in-place when it already exists in the WAL cache for the current transaction, eliminating the previous <code>data.ToArray()</code> per write.</p>
+        <div class="info-header">Batch allocation history</div>
+        <p>The 1,000-document batch allocated 64,160 KB before March 2026. Reusing the WAL cache page buffer when a transaction writes the same page again brought it to 31,312 KB (−51%).</p>
       </div>
     </section>
 
     <section>
-      <h2>Read Performance</h2>
-      <p>Results from <code>DefaultJob</code> — standard BenchmarkDotNet multi-iteration run (most reliable).</p>
+      <h2>Read performance</h2>
+      <p>Results from <code>DefaultJob</code>, the standard BenchmarkDotNet multi-iteration run.</p>
 
-      <h3>FindById — Primary Key Lookup</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>3.980 μs</code></td><td>7.16 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>22.257 μs</code></td><td>47.8 KB</td><td><span class="badge-slow">5.60x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>38.249 μs</code></td><td>9.34 KB</td><td><span class="badge-slow">9.63x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>23.374 μs</code></td><td>9.77 KB</td><td><span class="badge-slow">5.88x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>11,296.0 μs</code></td><td>12.59 KB</td><td><span class="badge-slow">2,843x slower</span></td></tr>
-        </tbody>
-      </table>
-
-      <h3>Scan — Filter by Status (<code>"shipped"</code>, ~250 / 1000 results)</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>2,502 μs</code></td><td>5,091 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>8,455 μs</code></td><td>17,296 KB</td><td><span class="badge-slow">3.38x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>8,046 μs</code></td><td>7,804 KB</td><td><span class="badge-slow">3.22x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>10,463 μs</code></td><td>2,221 KB</td><td><span class="badge-slow">4.19x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>28,986 μs</code></td><td>1,956 KB</td><td><span class="badge-slow">11.60x slower</span></td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2>OLAP Performance</h2>
-      <p>Results from <code>DefaultJob</code>. Dataset: 1,000 <code>CustomerOrder</code> documents.</p>
-
-      <div class="warning-box">
-        <div class="warning-header">⚠️ Note on SQLite and DuckDB aggregation</div>
-        <p>SQLite's <code>SUM/AVG/COUNT</code> runs inside its native C library and outperforms BLite for that specific case. DuckDB shows similar columnar-scan advantages for pure aggregates. Both are heavily penalized for fine-grained document lookups (FindById, ordered Top-N), where BLite's WAL-indexed pages and source-generated BSON deserialization dominate.</p>
+      <h3>FindById, primary key lookup</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>3.980 μs</td><td>7.16 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>22.257 μs</td><td>47.8 KB</td><td>5.60× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>38.249 μs</td><td>9.34 KB</td><td>9.63× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>23.374 μs</td><td>9.77 KB</td><td>5.88× slower</td></tr>
+            <tr><td>DuckDB</td><td>11,296 μs</td><td>12.59 KB</td><td>2,843× slower</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <h3>Aggregate — SUM / AVG / COUNT over all orders</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>10,644 μs</code></td><td>7,334 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>247,462 μs</code></td><td>206,174 KB</td><td><span class="badge-slow">23.35x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>509 μs</code></td><td>1.45 KB</td><td><span class="badge-good">20.98x faster ✨</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>18,192 μs</code></td><td>5.04 KB</td><td><span class="badge-slow">1.72x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>11,843 μs</code></td><td>5.09 KB</td><td><span class="badge-slow">1.12x slower</span></td></tr>
-        </tbody>
-      </table>
-
-      <h3>GroupBy Status</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>7,176 μs</code></td><td>4,673 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>250,021 μs</code></td><td>206,289 KB</td><td><span class="badge-slow">34.92x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>34,680 μs</code></td><td>2.5 KB</td><td><span class="badge-slow">4.84x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>41,567 μs</code></td><td>8.45 KB</td><td><span class="badge-slow">5.81x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>11,586 μs</code></td><td>7.06 KB</td><td><span class="badge-slow">1.62x slower</span></td></tr>
-        </tbody>
-      </table>
-
-      <h3>Range Scan — <code>Total &gt; threshold</code> (full deserialize, ~1000 docs)</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>71,713 μs</code></td><td>40,286 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>164,970 μs</code></td><td>162,097 KB</td><td><span class="badge-slow">2.31x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>107,775 μs</code></td><td>61,734 KB</td><td><span class="badge-slow">1.51x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>257,702 μs</code></td><td>70,180 KB</td><td><span class="badge-slow">3.60x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>108,461 μs</code></td><td>61,738 KB</td><td><span class="badge-slow">1.52x slower</span></td></tr>
-        </tbody>
-      </table>
-
-      <h3>Top-10 by Total (ORDER BY + TAKE, index-assisted in BLite)</h3>
-      <table>
-        <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td><strong>BLite</strong></td><td><code>27.98 μs</code></td><td>62.34 KB</td><td><span class="badge-good">baseline</span></td></tr>
-          <tr><td>LiteDB</td><td><code>181.20 μs</code></td><td>221.51 KB</td><td><span class="badge-slow">6.49x slower</span></td></tr>
-          <tr><td>SQLite+JSON</td><td><code>130.55 μs</code></td><td>80.1 KB</td><td><span class="badge-slow">4.68x slower</span></td></tr>
-          <tr><td>CouchbaseLite</td><td><code>396.23 μs</code></td><td>92.62 KB</td><td><span class="badge-slow">14.19x slower</span></td></tr>
-          <tr><td>DuckDB</td><td><code>13,423 μs</code></td><td>83.45 KB</td><td><span class="badge-slow">480.71x slower</span></td></tr>
-        </tbody>
-      </table>
+      <h3>Scan, filter by status (<code>"shipped"</code>, about 250 of 1,000)</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>2,502 μs</td><td>5,091 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>8,455 μs</td><td>17,296 KB</td><td>3.38× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>8,046 μs</td><td>7,804 KB</td><td>3.22× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>10,463 μs</td><td>2,221 KB</td><td>4.19× slower</td></tr>
+            <tr><td>DuckDB</td><td>28,986 μs</td><td>1,956 KB</td><td>11.60× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section>
-      <h2>Serialization (BSON vs JSON)</h2>
-      <p>Standalone serialization — no I/O, measured on a complex nested object.</p>
+      <h2>OLAP performance</h2>
+      <p>Results from <code>DefaultJob</code>, on the same 1,000 <code>CustomerOrder</code> documents.</p>
 
-      <h3>Single Object</h3>
-      <table>
-        <thead><tr><th>Operation</th><th>BSON (BLite)</th><th>JSON (STJ)</th><th>Speedup</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td>Serialize</td><td><code>1.42 μs</code></td><td><code>3.43 μs</code></td><td><span class="badge-good">2.4x</span></td></tr>
-          <tr class="winner"><td>Deserialize</td><td><code>3.34 μs</code></td><td><code>7.01 μs</code></td><td><span class="badge-good">2.1x</span></td></tr>
-          <tr class="winner"><td>Alloc (Serialize)</td><td><code>0 B</code> ✅</td><td><code>1,880 B</code></td><td><span class="badge-good">100%</span></td></tr>
-        </tbody>
-      </table>
+      <div class="note-box">
+        <div class="info-header">Where SQLite and DuckDB win</div>
+        <p>SQLite runs <code>SUM/AVG/COUNT</code> inside its native library, directly on its storage, and is faster than BLite here: BLite loads the matching documents into managed memory and aggregates in-process. DuckDB is close to BLite on pure aggregates. Both are much slower on fine-grained lookups (FindById, ordered top-N).</p>
+      </div>
 
-      <h3>Bulk (10,000 Objects)</h3>
-      <table>
-        <thead><tr><th>Operation</th><th>BSON (BLite)</th><th>JSON (STJ)</th><th>Speedup</th></tr></thead>
-        <tbody>
-          <tr class="winner"><td>Serialize</td><td><code>14.99 ms</code></td><td><code>21.40 ms</code></td><td><span class="badge-good">1.43x</span></td></tr>
-          <tr class="winner"><td>Deserialize</td><td><code>18.92 ms</code></td><td><code>42.96 ms</code></td><td><span class="badge-good">2.27x</span></td></tr>
-          <tr class="winner"><td>Alloc (Serialize)</td><td><code>0 B</code> ✅</td><td><code>19.19 MB</code></td><td><span class="badge-good">100%</span></td></tr>
-        </tbody>
-      </table>
+      <h3>Aggregate, SUM / AVG / COUNT over all orders</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>10,644 μs</td><td>7,334 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>247,462 μs</td><td>206,174 KB</td><td>23.35× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>509 μs</td><td>1.45 KB</td><td>20.98× faster</td></tr>
+            <tr><td>CouchbaseLite</td><td>18,192 μs</td><td>5.04 KB</td><td>1.72× slower</td></tr>
+            <tr><td>DuckDB</td><td>11,843 μs</td><td>5.09 KB</td><td>1.12× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>GroupBy status</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>7,176 μs</td><td>4,673 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>250,021 μs</td><td>206,289 KB</td><td>34.92× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>34,680 μs</td><td>2.5 KB</td><td>4.84× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>41,567 μs</td><td>8.45 KB</td><td>5.81× slower</td></tr>
+            <tr><td>DuckDB</td><td>11,586 μs</td><td>7.06 KB</td><td>1.62× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Range scan, <code>Total &gt; threshold</code> (full deserialize, about 1,000 documents)</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>71,713 μs</td><td>40,286 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>164,970 μs</td><td>162,097 KB</td><td>2.31× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>107,775 μs</td><td>61,734 KB</td><td>1.51× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>257,702 μs</td><td>70,180 KB</td><td>3.60× slower</td></tr>
+            <tr><td>DuckDB</td><td>108,461 μs</td><td>61,738 KB</td><td>1.52× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Top 10 by total (ORDER BY + TAKE, served from an index in BLite)</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Engine</th><th>Mean</th><th>Allocated</th><th>Ratio</th></tr></thead>
+          <tbody>
+            <tr class="is-blite"><td>BLite</td><td>27.98 μs</td><td>62.34 KB</td><td>baseline</td></tr>
+            <tr><td>LiteDB</td><td>181.20 μs</td><td>221.51 KB</td><td>6.49× slower</td></tr>
+            <tr><td>SQLite+JSON</td><td>130.55 μs</td><td>80.1 KB</td><td>4.68× slower</td></tr>
+            <tr><td>CouchbaseLite</td><td>396.23 μs</td><td>92.62 KB</td><td>14.19× slower</td></tr>
+            <tr><td>DuckDB</td><td>13,423 μs</td><td>83.45 KB</td><td>480.71× slower</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section>
-      <h2>Why BLite Is Faster</h2>
+      <h2>Serialization, BSON vs JSON</h2>
+      <p>Serialization alone, without I/O, on a complex nested object. JSON is System.Text.Json.</p>
+
+      <h3>Single object</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Operation</th><th>BSON (BLite)</th><th>JSON</th><th>Speedup</th></tr></thead>
+          <tbody>
+            <tr><td>Serialize</td><td>1.42 μs</td><td>3.43 μs</td><td>2.4×</td></tr>
+            <tr><td>Deserialize</td><td>3.34 μs</td><td>7.01 μs</td><td>2.1×</td></tr>
+            <tr><td>Allocated, serialize</td><td>0 B</td><td>1,880 B</td><td></td></tr>
+            <tr><td>Allocated, deserialize</td><td>5,704 B</td><td>6,600 B</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Bulk (10,000 objects)</h3>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead><tr><th>Operation</th><th>BSON (BLite)</th><th>JSON</th><th>Speedup</th></tr></thead>
+          <tbody>
+            <tr><td>Serialize</td><td>14.99 ms</td><td>21.40 ms</td><td>1.43×</td></tr>
+            <tr><td>Deserialize</td><td>18.92 ms</td><td>42.96 ms</td><td>2.27×</td></tr>
+            <tr><td>Allocated, serialize</td><td>0 B</td><td>19.19 MB</td><td></td></tr>
+            <tr><td>Allocated, deserialize</td><td>57.98 MB</td><td>66.94 MB</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Serializing into a caller-provided buffer allocates nothing; deserializing allocates the objects it builds.</p>
+    </section>
+
+    <section>
+      <h2>Where the time goes</h2>
       <ul>
-        <li>✅ <strong>C-BSON Format</strong> — Field name compression (2-byte IDs vs full string keys)</li>
-        <li>✅ <strong>Zero-Copy I/O</strong> — Direct <code>Span&lt;byte&gt;</code> operations throughout the pipeline</li>
-        <li>✅ <strong>Memory Pooling</strong> — <code>ArrayPool</code> for buffer reuse; WAL cache pages updated in-place on repeated writes</li>
-        <li>✅ <strong>Stack Allocation</strong> — <code>stackalloc</code> for temporary buffers</li>
-        <li>✅ <strong>Source Generators</strong> — Compile-time serialization, no reflection at runtime</li>
-        <li>✅ <strong>Group Commit</strong> — Background writer batches concurrent commits into one <code>fsync</code>, amortising disk write cost</li>
-        <li>✅ <strong>vs LiteDB</strong> — LiteDB uses reflection-based BSON and a B+ tree requiring page splits; BLite's generated mappers and append-only WAL eliminate per-document reflection overhead</li>
+        <li><strong>C-BSON</strong>: field names are stored as 2-byte ids instead of strings, so documents are smaller to read and write.</li>
+        <li><strong>Span-based BSON</strong>: the generated mappers read and write BSON through <code>BsonSpanReader</code> and <code>BsonSpanWriter</code> over <code>Span&lt;byte&gt;</code>.</li>
+        <li><strong>Pooled and stack buffers</strong>: <code>ArrayPool</code> and <code>stackalloc</code> for temporary buffers; a transaction that writes the same page again reuses its WAL cache buffer.</li>
+        <li><strong>Source generators</strong>: mapping code is generated at compile time, with no reflection per document.</li>
+        <li><strong>Group commit</strong>: one background writer appends the WAL records of up to 64 pending commits in one write and one flush; with <code>WalSyncMode.EveryCommit</code> the batch shares one disk sync.</li>
+        <li><strong>Against LiteDB</strong>: LiteDB maps documents with reflection; BLite's generated mappers avoid that cost on every document read and written.</li>
       </ul>
     </section>
 
     <section>
-      <h2>Running Benchmarks</h2>
+      <h2>Running the benchmarks</h2>
       <pre><code><span class="comment"># Full BenchmarkDotNet run (all engines, all categories)</span>
 dotnet run -c Release --project tests/BLite.Benchmark
 
-<span class="comment"># Filter to a specific category</span>
+<span class="comment"># One category</span>
 dotnet run -c Release --project tests/BLite.Benchmark -- --filter "*Insert*"
 dotnet run -c Release --project tests/BLite.Benchmark -- --filter "*Read*"
+dotnet run -c Release --project tests/BLite.Benchmark -- --filter "*Olap*"
 
-<span class="comment"># Results:</span>
-<span class="comment"># BenchmarkDotNet.Artifacts/results/</span></code></pre>
+<span class="comment"># Results are written to BenchmarkDotNet.Artifacts/results/</span></code></pre>
     </section>
 
     <div class="info-box">
-      <div class="info-header">📄 Full Report</div>
-      <p>Complete benchmark data with error margins, standard deviations, and GC metrics: <a href="https://github.com/EntglDb/BLite/blob/main/BENCHMARKS.md" target="_blank">BENCHMARKS.md</a></p>
+      <div class="info-header">Full report</div>
+      <p>Error margins, standard deviations, GC counts and the raw BenchmarkDotNet output are in <a href="https://github.com/EntglDb/BLite/blob/main/BENCHMARKS.md" target="_blank" rel="noopener">BENCHMARKS.md</a>.</p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.doc-page { max-width: 900px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-ul { margin: 16px 0; padding-left: 24px; }
-li { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.6; }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
+.doc-page--wide { max-width: 880px; }
 
-.info-box { background: rgba(231, 76, 60, 0.05); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; margin: 24px 0; }
-.info-header { font-weight: 600; color: var(--blite-red); margin-bottom: 12px; font-size: 1.1rem; }
-.info-box ul { margin-top: 12px; }
-.info-box a { color: var(--blite-red); text-decoration: underline; }
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  margin: 16px 0 8px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  overflow: hidden;
+}
 
-.warning-box { background: rgba(251, 146, 60, 0.05); border: 1px solid rgba(251, 146, 60, 0.3); border-radius: 8px; padding: 20px; margin: 24px 0; }
-.warning-header { font-weight: 600; color: #fb923c; margin-bottom: 12px; font-size: 1.1rem; }
-.warning-box p { color: var(--text-secondary); }
+.summary-item {
+  padding: 16px 20px;
+  background: var(--bg-card);
+}
 
-.highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 24px 0; }
-.highlight { background: rgba(231, 76, 60, 0.1); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: 8px; padding: 20px; text-align: center; }
-.highlight-value { font-size: 2rem; font-weight: 800; font-family: var(--font-mono); color: var(--blite-red); }
-.highlight-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 1px; }
+.summary-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
 
-table { width: 100%; border-collapse: collapse; margin: 24px 0; }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(231, 76, 60, 0.2); }
-th { color: var(--blite-red); font-weight: 600; }
-td { color: var(--text-secondary); }
-tr.winner { background: rgba(231, 76, 60, 0.05); }
+.summary-label {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
 
-.badge-good { display: inline-block; padding: 4px 8px; background: rgba(34, 197, 94, 0.2); color: #22c55e; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
-.badge-slow { display: inline-block; padding: 4px 8px; background: rgba(231, 76, 60, 0.15); color: #f87171; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
+.bench td:not(:first-child),
+.bench th:not(:first-child) {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
 
-.comment { color: #52525b; font-style: italic; }
+.bench th:not(:first-child) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.bench tr.is-blite td {
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.bench tr.is-blite td:first-child {
+  box-shadow: inset 2px 0 0 var(--blite-red-ink);
+  font-weight: 500;
+}
 </style>

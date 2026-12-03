@@ -1,260 +1,170 @@
 <template>
   <div class="doc-page">
-    <h1>📦 <span class="title-gradient">Installation</span></h1>
-    <p class="lead">BLite.Server ships as a Docker image, a Windows installer, and a Linux binary. Pick the option that fits your environment.</p>
+    <h1>Installation</h1>
+    <p class="lead">BLite.Server ships as a Docker image, a Windows installer and a Linux tarball with a systemd installer. Every GitHub release publishes all three; the commands below use 1.0.1, the latest release.</p>
 
     <section>
-      <h2>Docker (Recommended)</h2>
-      <p>The fastest way to get started. Pull and run the official image:</p>
-      <pre><code>docker pull ghcr.io/entgldb/blite-server:latest
+      <h2>Docker</h2>
+      <p>The image is published to GitHub Container Registry and Docker Hub with the version tag (no <code>v</code> prefix) and <code>latest</code>. It is built for <code>linux/amd64</code>.</p>
+      <pre><code>docker pull ghcr.io/entgldb/blite-server:1.0.1
+<span class="comment"># or: docker pull mrdevrobotentgldb/blite-server:1.0.1</span>
 
 docker run -d \
   --name blite \
+  -e Auth__RootKey=<span class="string">&lt;your-secret-key&gt;</span> \
   -p 2626:2626 \
   -p 2627:2627 \
-  -p 2628:2628 \
-  -v ./blite-data:/app/data \
-  ghcr.io/entgldb/blite-server:latest</code></pre>
-      <p>Then open the first-run setup wizard in your browser:</p>
-      <pre><code>https://localhost:2628/setup</code></pre>
-      <div class="info-box">
-        <strong>📁 Persistent data:</strong> Always mount a host volume to <code>/app/data</code>.
-        Without it, all databases and configuration are lost when the container stops.
+  -v blite-data:/data \
+  ghcr.io/entgldb/blite-server:1.0.1</code></pre>
+      <p>The image declares <code>/data</code> as a volume and keeps the system database at <code>/data/blite.db</code> and tenant databases in <code>/data/tenants</code>. Mount a named volume or a host directory there, or the data goes away with the container.</p>
+      <div class="warning-box">
+        <div class="warning-header">Always set Auth__RootKey</div>
+        <p>The Studio is disabled in the image, so the setup wizard is not reachable, and the bundled <code>appsettings.json</code> sets the root key to <code>ChangeMe!123</code>. Pass your own key with <code>Auth__RootKey</code> on first start. After that the root user lives in the system database and the variable is no longer read.</p>
       </div>
+      <p>The container listens on plain HTTP; terminate TLS in a reverse proxy or ingress.</p>
 
-      <h3>Docker Compose</h3>
+      <h3>Docker Compose with the Studio</h3>
       <pre><code><span class="keyword">services</span>:
   <span class="type">blite</span>:
-    <span class="keyword">image</span>: <span class="string">ghcr.io/entgldb/blite-server:latest</span>
+    <span class="keyword">image</span>: <span class="string">ghcr.io/entgldb/blite-server:1.0.1</span>
     <span class="keyword">restart</span>: <span class="string">unless-stopped</span>
     <span class="keyword">ports</span>:
       - <span class="string">"2626:2626"</span>   <span class="comment"># gRPC</span>
       - <span class="string">"2627:2627"</span>   <span class="comment"># REST</span>
       - <span class="string">"2628:2628"</span>   <span class="comment"># Studio</span>
     <span class="keyword">volumes</span>:
-      - <span class="string">./blite-data:/app/data</span>
+      - <span class="string">blite-data:/data</span>
     <span class="keyword">environment</span>:
-      - <span class="string">Studio__Enabled=true</span></code></pre>
+      - <span class="string">Auth__RootKey=${BLITE_ROOT_KEY}</span>
+      - <span class="string">Studio__Enabled=true</span>
+
+<span class="keyword">volumes</span>:
+  <span class="type">blite-data</span>:</code></pre>
+      <p>Behind a reverse proxy that serves the Studio on its own host name, also set <code>Studio__Host</code> to that host name.</p>
     </section>
 
     <section>
-      <h2>Windows Installer</h2>
-      <p>
-        The Windows package is an Inno Setup installer that registers BLite.Server as
-        a Windows Service, installs the binary under <code>Program Files\BLite</code>,
-        and adds a firewall exception for ports <code>2626</code>–<code>2628</code>.
-      </p>
-      <p>Download from the GitHub releases page:</p>
-      <pre><code>https://github.com/EntglDb/BLite.Server/releases/latest</code></pre>
-      <p>
-        After installation the service is started automatically.
-        Open the Studio at <code>https://localhost:2628/setup</code> to create the root user.
-      </p>
-      <div class="info-box">
-        <strong>🔒 TLS:</strong> The installer generates a self-signed certificate on first run.
-        Replace <code>%ProgramData%\BLite\server.pfx</code> with your own certificate to enable
-        trusted HTTPS.
-      </div>
+      <h2>Windows installer</h2>
+      <p>Download <code>blite-server-1.0.1-win-x64-setup.exe</code> from the <a href="https://github.com/EntglDb/BLite.Server/releases/latest" target="_blank" rel="noopener">latest release</a> and run it as Administrator. The wizard asks for:</p>
+      <ul>
+        <li>the gRPC, REST and Studio ports (defaults <code>2626</code>, <code>2627</code>, <code>2628</code>)</li>
+        <li>a root API key of at least 16 characters</li>
+        <li>the source URL required by AGPLv3 §13</li>
+        <li>whether to enable the Studio (on by default)</li>
+        <li>an optional <code>.pfx</code> certificate and password; with one, every endpoint switches to HTTPS</li>
+      </ul>
+      <p>It installs a self-contained build under <code>Program Files\BLite Server</code>, writes the answers to <code>appsettings.Production.json</code> in that folder, creates <code>data\tenants</code> there, and registers the <code>BLiteServer</code> Windows service with automatic start. Edit <code>appsettings.Production.json</code> and restart the service to change a setting.</p>
     </section>
 
     <section>
-      <h2>Linux (systemd)</h2>
-      <p>Download the prebuilt binary and set up a systemd unit:</p>
-      <pre><code><span class="comment"># Download and extract</span>
-wget https://github.com/EntglDb/BLite.Server/releases/latest/download/blite-server-linux-x64.tar.gz
-tar -xzf blite-server-linux-x64.tar.gz -C /opt/blite
+      <h2>Linux with systemd</h2>
+      <p>Download the tarball from the release, extract it and run the installer as root:</p>
+      <pre><code>tar -xzf blite-server-1.0.1-linux-x64.tar.gz
+cd blite-server-1.0.1-linux-x64
+sudo ./install.sh</code></pre>
+      <p>The installer prompts for the same settings as the Windows wizard. For unattended installs pass them as options:</p>
+      <pre><code>sudo ./install.sh --non-interactive \
+  --root-key <span class="string">&lt;your-secret-key&gt;</span> \
+  --grpc-port 2626 --rest-port 2627 --studio-port 2628 \
+  --data-dir /var/lib/blite-server \
+  --cert-path /etc/ssl/blite.pfx --cert-password <span class="string">&lt;password&gt;</span>   <span class="comment"># optional</span>
+<span class="comment"># --no-studio disables the Studio, --source-url overrides the AGPL source URL</span></code></pre>
+      <p>It then:</p>
+      <ul>
+        <li>creates the <code>blite</code> system user</li>
+        <li>copies the self-contained binary to <code>/opt/blite-server</code></li>
+        <li>uses <code>/var/lib/blite-server</code> for data (<code>blite.db</code> and <code>tenants/</code>)</li>
+        <li>writes the settings to <code>/etc/blite-server/environment</code></li>
+        <li>installs, enables and starts <code>blite-server.service</code></li>
+      </ul>
 
-<span class="comment"># Create data directory</span>
-mkdir -p /var/lib/blite/data
-
-<span class="comment"># Copy service unit</span>
-cp /opt/blite/blite-server.service /etc/systemd/system/
-
-<span class="comment"># Enable and start</span>
-systemctl daemon-reload
-systemctl enable --now blite-server</code></pre>
-
-      <h3>Service Unit (blite-server.service)</h3>
+      <h3>The service unit</h3>
       <pre><code>[<span class="type">Unit</span>]
-<span class="keyword">Description</span>=BLite Server
-<span class="keyword">After</span>=network.target
+<span class="keyword">Description</span>=BLite Server — self-hosted database (gRPC + REST + Studio)
+<span class="keyword">After</span>=network-online.target
+<span class="keyword">Wants</span>=network-online.target
 
 [<span class="type">Service</span>]
 <span class="keyword">Type</span>=notify
-<span class="keyword">WorkingDirectory</span>=<span class="string">/opt/blite</span>
-<span class="keyword">ExecStart</span>=<span class="string">/opt/blite/BLite.Server</span>
-<span class="keyword">Restart</span>=always
 <span class="keyword">User</span>=blite
-<span class="keyword">Environment</span>=<span class="string">ASPNETCORE_ENVIRONMENT=Production</span>
-<span class="keyword">Environment</span>=<span class="string">BLiteServer__DatabasePath=/var/lib/blite/blite.db</span>
-<span class="keyword">Environment</span>=<span class="string">BLiteServer__DatabasesDirectory=/var/lib/blite/data</span>
+<span class="keyword">Group</span>=blite
+<span class="keyword">WorkingDirectory</span>=<span class="string">/opt/blite-server</span>
+<span class="keyword">ExecStart</span>=<span class="string">/opt/blite-server/BLite.Server</span>
+<span class="keyword">EnvironmentFile</span>=<span class="string">-/etc/blite-server/environment</span>
+<span class="keyword">Restart</span>=on-failure
+<span class="keyword">RestartSec</span>=5s
+<span class="keyword">NoNewPrivileges</span>=true
+<span class="keyword">ProtectSystem</span>=full
+<span class="keyword">ProtectHome</span>=true
+<span class="keyword">ReadWritePaths</span>=<span class="string">/var/lib/blite-server</span>
+<span class="keyword">TimeoutStartSec</span>=120
+<span class="keyword">TimeoutStopSec</span>=30
 
 [<span class="type">Install</span>]
 <span class="keyword">WantedBy</span>=multi-user.target</code></pre>
+      <p>Change a setting in <code>/etc/blite-server/environment</code>, then run <code>systemctl restart blite-server</code>. Logs are in <code>journalctl -u blite-server</code>. Once the server has started, the root key line in the environment file is no longer needed and can be removed.</p>
     </section>
 
     <section>
-      <h2>Configuration (appsettings.json)</h2>
-      <p>All settings live in <code>appsettings.json</code> next to the binary (or via environment variables):</p>
+      <h2>Configuration</h2>
+      <p>Settings come from <code>appsettings.json</code> next to the binary, then <code>appsettings.Production.json</code>, then environment variables. These are the main sections and their 1.0.1 defaults:</p>
       <pre><code>{
+  <span class="keyword">"Auth"</span>: { <span class="keyword">"RootKey"</span>: <span class="string">"ChangeMe!123"</span> },        <span class="comment">// root key used on first start; override it</span>
   <span class="keyword">"BLiteServer"</span>: {
-    <span class="keyword">"DatabasePath"</span>:      <span class="string">"blite.db"</span>,          <span class="comment">// system database file path</span>
-    <span class="keyword">"MaxPageSizeBytes"</span>:  <span class="number">16384</span>,              <span class="comment">// BLiteEngine page size</span>
-    <span class="keyword">"DatabasesDirectory"</span>: <span class="string">"data/tenants"</span>    <span class="comment">// tenant .db files</span>
+    <span class="keyword">"DatabasePath"</span>:       <span class="string">"blite.db"</span>,       <span class="comment">// system database</span>
+    <span class="keyword">"MaxPageSizeBytes"</span>:   <span class="number">16384</span>,            <span class="comment">// engine page size, a power of 2</span>
+    <span class="keyword">"DatabasesDirectory"</span>: <span class="string">"data/tenants"</span>    <span class="comment">// tenant database files</span>
   },
-  <span class="keyword">"Studio"</span>: {
-    <span class="keyword">"Enabled"</span>: <span class="string">true</span>                       <span class="comment">// enable Blazor Studio (off by default in Docker)</span>
-  },
+  <span class="keyword">"Studio"</span>: { <span class="keyword">"Enabled"</span>: <span class="keyword">true</span> },              <span class="comment">// false in the Docker image</span>
   <span class="keyword">"Kestrel"</span>: {
     <span class="keyword">"Endpoints"</span>: {
-      <span class="keyword">"Grpc"</span>:   { <span class="keyword">"Url"</span>: <span class="string">"https://*:2626"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http2"</span> },
-      <span class="keyword">"Rest"</span>:   { <span class="keyword">"Url"</span>: <span class="string">"https://*:2627"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http1AndHttp2"</span> },
-      <span class="keyword">"Studio"</span>: { <span class="keyword">"Url"</span>: <span class="string">"https://*:2628"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http1AndHttp2"</span> }
+      <span class="keyword">"Grpc"</span>:   { <span class="keyword">"Url"</span>: <span class="string">"http://*:2626"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http2"</span> },
+      <span class="keyword">"Rest"</span>:   { <span class="keyword">"Url"</span>: <span class="string">"http://*:2627"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http1AndHttp2"</span> },
+      <span class="keyword">"Studio"</span>: { <span class="keyword">"Url"</span>: <span class="string">"http://*:2628"</span>, <span class="keyword">"Protocols"</span>: <span class="string">"Http1AndHttp2"</span> }
     }
   },
-  <span class="keyword">"Transactions"</span>: {
-    <span class="keyword">"TimeoutSeconds"</span>: <span class="number">60</span>
-  }
+  <span class="keyword">"Transactions"</span>: { <span class="keyword">"TimeoutSeconds"</span>: <span class="number">60</span> },    <span class="comment">// idle transactions roll back after this</span>
+  <span class="keyword">"QueryCache"</span>: { <span class="keyword">"Enabled"</span>: <span class="keyword">true</span>, <span class="keyword">"MaxSizeBytes"</span>: <span class="number">67108864</span> },
+  <span class="keyword">"Telemetry"</span>: { <span class="keyword">"Enabled"</span>: <span class="keyword">true</span>, <span class="keyword">"Otlp"</span>: { <span class="keyword">"Endpoint"</span>: <span class="string">""</span> } },  <span class="comment">// set an OTLP endpoint to export</span>
+  <span class="keyword">"License"</span>: { <span class="keyword">"SourceUrl"</span>: <span class="string">"https://github.com/EntglDb/BLite.Server"</span> }
 }</code></pre>
 
-      <h3>Environment Variable Override</h3>
-      <p>Any setting can be overridden via environment variables using <code>__</code> as the section separator:</p>
-      <pre><code><span class="comment"># Examples</span>
-BLiteServer__DatabasePath=<span class="string">/data/system.db</span>
+      <h3>Environment variables</h3>
+      <p>Any setting can be overridden with an environment variable, using <code>__</code> between sections:</p>
+      <pre><code>Auth__RootKey=<span class="string">my-secret-key</span>
+BLiteServer__DatabasePath=<span class="string">/data/blite.db</span>
 Studio__Enabled=<span class="string">true</span>
-Transactions__TimeoutSeconds=<span class="string">120</span></code></pre>
-    </section>
-
-    <section>
-      <h2>First Run</h2>
-      <p>On the very first start, no users exist yet. Navigate to the Studio setup wizard to create the root user:</p>
-      <pre><code>https://localhost:2628/setup</code></pre>
-      <p>Create the root admin API key. <strong>Store the plaintext key immediately</strong> — it cannot be recovered after the setup screen is closed. All subsequent requests require this key (or a key created for a sub-user).</p>
-
-      <div class="info-box">
-        <strong>🛡 Dev Mode:</strong> Until setup is complete, the server operates in Dev Mode —
-        all requests are authenticated as a synthetic root user. Dev Mode ends permanently
-        once the first real user is saved.
+Transactions__TimeoutSeconds=<span class="string">120</span>
+Kestrel__Certificates__Default__Path=<span class="string">/etc/ssl/blite.pfx</span></code></pre>
+      <div class="note-box">
+        <p>Leaving <code>License:SourceUrl</code> empty puts the server into restricted mode at startup: AGPLv3 §13 requires the source of a network service to be disclosed. The server exposes the URL at <code>/source</code> and <code>/.well-known/source</code> on every port.</p>
       </div>
     </section>
 
     <section>
-      <h2>Next Steps</h2>
-      <router-link to="/server/protocol" class="cta-button">Protocol &amp; API →</router-link>
+      <h2>First run</h2>
+      <p>If a root key was configured (Docker, either installer, or <code>Auth__RootKey</code>), the root user already exists: use that key in the <code>x-api-key</code> header or to sign in to the Studio.</p>
+      <p>Otherwise open the Studio setup wizard:</p>
+      <pre><code>http://localhost:2628/setup</code></pre>
+      <p>Enter a root API key or generate one, confirm it and save. The key is shown once; store it before leaving the page.</p>
+      <div class="info-box">
+        <div class="info-header">Open mode</div>
+        <p>Until a root user exists, the server accepts every request as a synthetic root user with all permissions. Do not expose a server in that state.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Next</h2>
+      <div class="next-links">
+        <router-link to="/server/protocol" class="next-card">
+          <h4>Protocol and API</h4>
+          <p>Authentication, permissions, gRPC services and REST routes</p>
+        </router-link>
+        <router-link to="/server/studio" class="next-card">
+          <h4>Studio</h4>
+          <p>Sign in and manage tenants, users and data</p>
+        </router-link>
+      </div>
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page {
-  max-width: 800px;
-}
-
-h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-
-.lead {
-  font-size: 1.2rem;
-  color: var(--text-secondary);
-  margin-bottom: 48px;
-}
-
-section {
-  margin-bottom: 48px;
-}
-
-h2 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: var(--blite-red);
-  border-bottom: 2px solid rgba(231, 76, 60, 0.2);
-  padding-bottom: 8px;
-}
-
-h3 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 24px 0 8px;
-  color: var(--text-primary);
-}
-
-p {
-  margin-bottom: 16px;
-  line-height: 1.7;
-  color: var(--text-secondary);
-}
-
-ul {
-  margin: 16px 0;
-  padding-left: 24px;
-}
-
-li {
-  margin-bottom: 8px;
-  color: var(--text-secondary);
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  background: rgba(231, 76, 60, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: var(--blite-red);
-}
-
-pre {
-  background: rgba(10, 10, 10, 0.6);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 8px;
-  padding: 20px;
-  overflow-x: auto;
-  margin: 16px 0;
-}
-
-pre code {
-  background: none;
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.comment { color: var(--text-muted); font-style: italic; }
-.number { color: #f59e0b; }
-
-.info-box {
-  padding: 16px 20px;
-  border-radius: 8px;
-  margin: 24px 0;
-  border-left: 4px solid #06b6d4;
-  background: rgba(6, 182, 212, 0.05);
-  color: var(--text-secondary);
-}
-
-.info-box strong {
-  color: #06b6d4;
-}
-
-.cta-button {
-  display: inline-block;
-  padding: 12px 32px;
-  background: var(--blite-red);
-  color: white;
-  font-weight: 600;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-.cta-button:hover {
-  background: var(--blite-red-glow);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
-}
-</style>

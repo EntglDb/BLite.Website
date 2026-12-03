@@ -1,405 +1,423 @@
 <script setup lang="ts">
-const VERSION = '5.1.0'
+import { ArrowUpRight, Download } from 'lucide-vue-next'
+
+const VERSION = '5.4.0'
 const BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${VERSION}`
 
 const downloads = [
   {
     platform: 'Windows',
-    icon: '🪟',
-    items: [
-      { label: 'Installer (.msi)', url: `${BASE}/BLite.Studio-${VERSION}-win-x64.msi`, tag: 'Recommended' },
-      { label: 'Portable (.zip)', url: `${BASE}/BLite.Studio-${VERSION}-win-x64-portable.zip`, tag: '' },
-    ]
+    note: 'x64',
+    primary: { label: 'Installer (.msi)', url: `${BASE}/BLite.Studio-${VERSION}-win-x64.msi` },
+    other: { label: 'Portable (.zip)', url: `${BASE}/BLite.Studio-${VERSION}-win-x64-portable.zip` },
   },
   {
     platform: 'Linux',
-    icon: '🐧',
-    items: [
-      { label: 'Debian package (.deb)', url: `${BASE}/blite-studio_${VERSION}_amd64.deb`, tag: 'Recommended' },
-      { label: 'Archive (.tar.gz)', url: `${BASE}/BLite.Studio-${VERSION}-linux-x64.tar.gz`, tag: '' },
-    ]
+    note: 'x64',
+    primary: { label: 'Debian package (.deb)', url: `${BASE}/blite-studio_${VERSION}_amd64.deb` },
+    other: { label: 'Archive (.tar.gz)', url: `${BASE}/BLite.Studio-${VERSION}-linux-x64.tar.gz` },
   },
   {
     platform: 'macOS',
-    icon: '🍎',
-    items: [
-      { label: 'Apple Silicon (.dmg)', url: `${BASE}/BLite.Studio-${VERSION}-osx-arm64.dmg`, tag: 'Recommended' },
-      { label: 'Intel x64 (.dmg)', url: `${BASE}/BLite.Studio-${VERSION}-osx-x64.dmg`, tag: '' },
-    ]
-  }
+    note: 'arm64 · x64',
+    primary: { label: 'Apple silicon (.dmg)', url: `${BASE}/BLite.Studio-${VERSION}-osx-arm64.dmg` },
+    other: { label: 'Intel (.dmg)', url: `${BASE}/BLite.Studio-${VERSION}-osx-x64.dmg` },
+  },
 ]
 
 const features = [
-  { icon: '🔍', title: 'Browse Collections', description: 'Navigate databases, collections and documents in a clean tree view.' },
-  { icon: '⚡', title: 'BLQL Query Editor', description: 'Run BLQL queries directly from the UI and inspect results in real time.' },
-  { icon: '✏️', title: 'Insert & Edit', description: 'Insert new documents and edit existing ones with a built-in BSON editor.' },
-  { icon: '📋', title: 'Connection History', description: 'Quickly reopen recent databases with saved access settings.' },
-  { icon: '🔒', title: 'Read-Only Mode', description: 'Open databases in safe read-only mode to prevent accidental writes.' },
-  { icon: '🌐', title: 'Cross-Platform', description: 'Native builds for Windows, Linux and macOS (Intel & Apple Silicon).' },
-  { icon: '🔐', title: 'Encryption at Rest', description: 'Visual indicator for AES-256-GCM encrypted databases. Passphrase prompt on open — no plaintext key ever stored.' },
-  { icon: '🛡️', title: 'GDPR Inspector', description: 'Art. 30 inspection report, per-collection personal-data field listing, retention policy summary, and one-click subject data export.' },
-  { icon: '📊', title: 'Audit Metrics', description: 'Live insert/query/commit counters, average latencies, and OpenTelemetry span summary — all visible without leaving the app.' },
+  { title: 'Browse collections', description: 'Databases, collections and documents in one tree, typed and schema-less alike.' },
+  { title: 'BLQL editor', description: 'Filter, sort and project with the same BLQL the .NET API accepts, and read the results as documents.' },
+  { title: 'Insert and edit', description: 'Add documents and change existing ones in a BSON editor.' },
+  { title: 'Recent databases', description: 'Reopen the files you used last, with the access settings you chose.' },
+  { title: 'Read-only mode', description: 'Open a production file without any chance of writing to it.' },
+  { title: 'Encrypted databases', description: 'Studio recognises AES-256-GCM files and asks for the passphrase on open; it never stores it.' },
+  { title: 'GDPR inspector', description: 'The Art. 30 report, personal-data fields per collection, retention policies and subject export.' },
+  { title: 'Audit metrics', description: 'Insert, query and commit counters and average latencies from BLiteMetrics.' },
+]
+
+const tree = [
+  { name: 'orders', count: '12,408', active: true },
+  { name: 'customers', count: '1,932' },
+  { name: 'invoices', count: '9,115' },
+  { name: 'sessions', count: '486' },
+]
+
+const rows = [
+  { id: '6750a1c2…', customer: 'Ada Byrne', total: '128.40', status: 'paid' },
+  { id: '6750a0f7…', customer: 'Ada Byrne', total: '42.50', status: 'paid' },
+  { id: '674f9e31…', customer: 'Ada Byrne', total: '310.00', status: 'refunded' },
 ]
 </script>
 
 <template>
   <div class="studio-page">
-
-    <!-- ── Hero ─────────────────────────────────────────────────── -->
     <section class="studio-hero">
-      <div class="hero-bg">
-        <div class="glow-orb orb-1"></div>
-        <div class="glow-orb orb-2"></div>
-      </div>
-      <div class="container hero-content">
-        <div class="badge animate-fade-in">
-          <span class="badge-dot"></span> v{{ VERSION }} — Now Available
+      <div class="container hero-grid">
+        <div class="hero-copy animate-fade-in">
+          <p class="eyebrow">BLite Studio {{ VERSION }}</p>
+          <h1 class="hero-title">Open a BLite file and look inside</h1>
+          <p class="hero-subtitle">
+            A desktop app for Windows, Linux and macOS. Browse collections, run BLQL and edit
+            documents without writing code. Built on Avalonia, self-contained, no runtime to install.
+          </p>
+          <div class="hero-actions">
+            <a href="#download" class="btn btn-primary"><Download :size="16" :stroke-width="1.5" /> Download</a>
+            <a href="https://github.com/EntglDb/BLite/tree/main/tools/BLite.Studio" target="_blank" rel="noopener" class="btn btn-secondary">
+              Source <ArrowUpRight :size="16" :stroke-width="1.5" />
+            </a>
+          </div>
         </div>
-        <h1 class="hero-title animate-fade-in" style="animation-delay:0.1s">
-          BLite <span class="brand-gradient">Studio</span>
-        </h1>
-        <p class="hero-subtitle animate-fade-in" style="animation-delay:0.2s">
-          The official GUI for BLite databases.<br/>
-          Browse, query, and manage your data without writing a single line of code.
-        </p>
-        <div class="hero-actions animate-fade-in" style="animation-delay:0.3s">
-          <a href="#download" class="btn btn-primary">Download Studio</a>
-          <a href="https://github.com/EntglDb/BLite" target="_blank" class="btn btn-secondary">View on GitHub ↗</a>
+
+        <div class="app-window animate-fade-in" style="animation-delay: 80ms" aria-hidden="true">
+          <div class="app-bar">
+            <span class="file">shop.blite</span>
+            <span class="offset">read-only · 16 KB pages</span>
+          </div>
+          <div class="app-body">
+            <aside class="app-tree">
+              <div class="tree-label">Collections</div>
+              <div v-for="c in tree" :key="c.name" class="tree-row" :class="{ active: c.active }">
+                <span>{{ c.name }}</span>
+                <span class="offset">{{ c.count }}</span>
+              </div>
+            </aside>
+            <div class="app-main">
+              <div class="query">
+                <span class="offset">BLQL</span>
+                <code>{ "Customer": "Ada Byrne" }</code>
+              </div>
+              <table class="grid">
+                <thead>
+                  <tr><th>_id</th><th>Customer</th><th class="r">Total</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in rows" :key="r.id">
+                    <td class="offset">{{ r.id }}</td>
+                    <td>{{ r.customer }}</td>
+                    <td class="r num">{{ r.total }}</td>
+                    <td><span class="status" :class="r.status">{{ r.status }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="grid-foot offset">3 documents · served by idx_Customer</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Features ──────────────────────────────────────────────── -->
     <section class="studio-features">
       <div class="container">
-        <h2 class="section-title">Everything you need to<span class="brand-gradient"> explore</span></h2>
-        <p class="section-subtitle">A lightweight, native Avalonia app — no Electron, no web runtime.</p>
-        <div class="feature-grid">
-          <div
-            v-for="(f, i) in features"
-            :key="i"
-            class="feature-card animate-fade-in"
-            :style="`animation-delay: ${0.05 * i}s`"
-          >
-            <div class="feature-icon">{{ f.icon }}</div>
-            <h3 class="feature-title">{{ f.title }}</h3>
-            <p class="feature-description">{{ f.description }}</p>
-          </div>
-        </div>
+        <h2 class="section-title">What you can do in Studio</h2>
+        <ul class="feature-rows">
+          <li v-for="f in features" :key="f.title">
+            <span class="f-title">{{ f.title }}</span>
+            <span class="f-text">{{ f.description }}</span>
+          </li>
+        </ul>
       </div>
     </section>
 
-    <!-- ── Download ──────────────────────────────────────────────── -->
-    <section class="studio-download" id="download">
+    <section id="download" class="studio-download">
       <div class="container">
-        <h2 class="section-title">Download<span class="brand-gradient"> Studio</span></h2>
-        <p class="section-subtitle">Version {{ VERSION }} — MIT License — Self-contained, no runtime required.</p>
-
+        <h2 class="section-title">Download</h2>
+        <p class="section-subtitle">Version {{ VERSION }}, MIT licensed. Every build is self-contained.</p>
         <div class="download-grid">
-          <div v-for="group in downloads" :key="group.platform" class="download-card">
-            <div class="download-header">
-              <span class="platform-icon">{{ group.icon }}</span>
-              <span class="platform-name">{{ group.platform }}</span>
+          <div v-for="d in downloads" :key="d.platform" class="download-card">
+            <div class="download-head">
+              <span class="platform">{{ d.platform }}</span>
+              <span class="offset">{{ d.note }}</span>
             </div>
-            <div class="download-items">
-              <a
-                v-for="item in group.items"
-                :key="item.label"
-                :href="item.url"
-                class="download-link"
-                :class="{ primary: item.tag === 'Recommended' }"
-              >
-                <span class="dl-icon">⬇</span>
-                <span class="dl-label">{{ item.label }}</span>
-                <span v-if="item.tag" class="dl-tag">{{ item.tag }}</span>
-              </a>
-            </div>
+            <a :href="d.primary.url" class="btn btn-secondary dl-primary">
+              <Download :size="16" :stroke-width="1.5" /> {{ d.primary.label }}
+            </a>
+            <a :href="d.other.url" class="dl-other">{{ d.other.label }}</a>
           </div>
         </div>
-
         <p class="release-note">
-          All releases and changelogs on
-          <a href="https://github.com/EntglDb/BLite/releases" target="_blank">GitHub Releases ↗</a>
+          Release notes for every version are on
+          <a href="https://github.com/EntglDb/BLite/releases" target="_blank" rel="noopener">GitHub Releases</a>.
+          Studio queries with <router-link to="/docs/blql">BLQL</router-link>.
         </p>
       </div>
     </section>
-
-    <!-- ── BLQL callout ──────────────────────────────────────────── -->
-    <section class="blql-callout">
-      <div class="container callout-inner">
-        <div class="callout-text">
-          <h3>Powerful built-in query language</h3>
-          <p>Use <strong>BLQL</strong> directly in Studio to filter, sort and project documents
-          with the same MQL-inspired syntax available in the .NET API.</p>
-        </div>
-        <router-link to="/docs/blql" class="btn btn-primary">Read BLQL docs</router-link>
-      </div>
-    </section>
-
   </div>
 </template>
 
 <style scoped>
-.studio-page {
-  width: 100%;
-}
-
-/* ── Hero ─────────────────────────────────────────────── */
 .studio-hero {
-  position: relative;
-  min-height: 60vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 120px 0 80px;
-  overflow: hidden;
+  padding: 96px 0 80px;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(circle at 50% 80%, #1a0f0f 0%, var(--bg-primary) 70%);
-}
-
-.glow-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  animation: glowPulse 8s infinite ease-in-out;
-}
-.orb-1 { width: 400px; height: 400px; background: var(--blite-red); top: -120px; right: -80px; opacity: 0.15; }
-.orb-2 { width: 320px; height: 320px; background: var(--blite-red-glow); bottom: -80px; left: -80px; opacity: 0.2; animation-delay: 2s; }
-
-.hero-content {
-  position: relative;
-  z-index: 10;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
   align-items: center;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  background: rgba(231, 76, 60, 0.1);
-  border: 1px solid rgba(231, 76, 60, 0.3);
-  border-radius: 100px;
-  font-size: 0.85rem;
-  color: var(--blite-red);
-  margin-bottom: 24px;
-}
-.badge-dot {
-  width: 6px; height: 6px;
-  background: var(--blite-red);
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--blite-red);
-  animation: glowPulse 2s infinite;
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--blite-red-ink);
+  margin-bottom: 20px;
 }
 
 .hero-title {
-  font-size: 4rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -1.5px;
-  margin-bottom: 24px;
+  font-size: 48px;
+  line-height: 1.06;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  margin-bottom: 20px;
 }
 
 .hero-subtitle {
-  font-size: 1.2rem;
+  font-size: 18px;
+  line-height: 1.6;
   color: var(--text-secondary);
-  max-width: 580px;
-  margin-bottom: 40px;
-  line-height: 1.7;
+  max-width: 34rem;
+  margin-bottom: 32px;
 }
 
-.hero-actions { display: flex; gap: 16px; }
+.hero-actions {
+  display: flex;
+  gap: 12px;
+}
 
-.btn {
-  display: inline-flex;
+/* ── Studio window ───────────────────────────────────── */
+.app-window {
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+}
+
+.app-bar {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  height: 52px;
-  padding: 0 36px;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  text-decoration: none;
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hairline);
 }
-.btn-primary { background: var(--blite-red); color: white; }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(231,76,60,0.4); background: var(--blite-red-glow); }
-.btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid rgba(231,76,60,0.4); }
-.btn-secondary:hover { border-color: var(--blite-red); background: rgba(231,76,60,0.1); }
 
-/* ── Sections ─────────────────────────────────────────── */
+.file {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.app-body {
+  display: grid;
+  grid-template-columns: 184px 1fr;
+  min-height: 300px;
+}
+
+.app-tree {
+  border-right: 1px solid var(--hairline);
+  padding: 12px 8px;
+}
+
+.tree-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 0 8px 8px;
+}
+
+.tree-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tree-row.active {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--blite-red-ink);
+}
+
+.app-main {
+  background: var(--bg-card);
+  padding: 16px;
+}
+
+.query {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.query code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--code-string);
+  white-space: nowrap;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.grid th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding: 8px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.grid td {
+  padding: 8px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-primary);
+}
+
+.r { text-align: right; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 12.5px; }
+
+.status {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--positive);
+}
+
+.status.refunded { color: var(--text-muted); }
+
+.grid-foot {
+  padding-top: 12px;
+}
+
+/* ── Features ────────────────────────────────────────── */
 .studio-features,
 .studio-download {
-  padding: 100px 0;
+  padding: 96px 0 0;
 }
 
 .section-title {
-  font-size: 2.8rem;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 16px;
-  letter-spacing: -1px;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-bottom: 8px;
 }
+
 .section-subtitle {
-  font-size: 1.1rem;
+  font-size: 16px;
   color: var(--text-secondary);
-  text-align: center;
-  margin-bottom: 64px;
 }
 
-/* ── Feature grid ─────────────────────────────────────── */
-.feature-grid {
+.feature-rows {
+  list-style: none;
+  margin-top: 32px;
+  border-top: 1px solid var(--hairline);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 28px;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 48px;
 }
-.feature-card {
-  padding: 28px;
-  background: rgba(15, 15, 15, 0.5);
-  border: 1px solid rgba(231, 76, 60, 0.1);
-  border-radius: 12px;
-  transition: all 0.3s ease;
-}
-.feature-card:hover {
-  border-color: rgba(231, 76, 60, 0.4);
-  background: rgba(231, 76, 60, 0.05);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(231, 76, 60, 0.12);
-}
-.feature-icon { font-size: 2rem; margin-bottom: 16px; }
-.feature-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; }
-.feature-description { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; }
 
-/* ── Download ─────────────────────────────────────────── */
-.studio-download { background: rgba(10, 10, 10, 0.3); }
+.feature-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+}
 
+.f-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.f-text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* ── Download ────────────────────────────────────────── */
 .download-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 32px;
-  max-width: 820px;
-  margin: 0 auto;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 32px;
 }
 
 .download-card {
-  background: rgba(15, 15, 15, 0.6);
-  border: 1px solid rgba(231, 76, 60, 0.15);
-  border-radius: 16px;
-  overflow: hidden;
-}
-.download-header {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
-  padding: 20px 24px;
-  background: rgba(231, 76, 60, 0.08);
-  border-bottom: 1px solid rgba(231, 76, 60, 0.1);
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
 }
-.platform-icon { font-size: 1.5rem; }
-.platform-name { font-weight: 700; font-size: 1.1rem; }
 
-.download-items { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-
-.download-link {
+.download-head {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  text-decoration: none;
-  color: var(--text-primary);
-  border: 1px solid rgba(231, 76, 60, 0.15);
-  transition: all 0.2s ease;
-  font-size: 0.95rem;
+  justify-content: space-between;
+  align-items: baseline;
 }
-.download-link:hover {
-  border-color: var(--blite-red);
-  background: rgba(231, 76, 60, 0.06);
+
+.platform {
+  font-size: 17px;
+  font-weight: 500;
 }
-.download-link.primary {
-  border-color: rgba(231, 76, 60, 0.4);
-  background: rgba(231, 76, 60, 0.05);
+
+.dl-primary {
+  justify-content: flex-start;
 }
-.dl-icon { color: var(--blite-red); font-size: 1rem; }
-.dl-label { flex: 1; }
-.dl-tag {
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 100px;
-  background: rgba(231, 76, 60, 0.2);
-  color: var(--blite-red);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+
+.dl-other {
+  font-size: 14px;
+  color: var(--text-secondary);
 }
+
+.dl-other:hover { color: var(--text-primary); }
 
 .release-note {
-  text-align: center;
-  margin-top: 40px;
+  margin-top: 24px;
+  font-size: 14px;
   color: var(--text-muted);
-  font-size: 0.9rem;
 }
-.release-note a { color: var(--blite-red); }
 
-/* ── BLQL callout ─────────────────────────────────────── */
-.blql-callout {
-  border-top: 1px solid rgba(231, 76, 60, 0.1);
-  border-bottom: 1px solid rgba(231, 76, 60, 0.1);
-  padding: 64px 0;
-  background: rgba(231, 76, 60, 0.03);
+.release-note a {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 3px;
 }
-.callout-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
+
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+  .feature-rows { grid-template-columns: 1fr; }
+  .download-grid { grid-template-columns: 1fr; }
 }
-.callout-text h3 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; }
-.callout-text p { color: var(--text-secondary); max-width: 560px; line-height: 1.7; }
-.callout-text strong { color: var(--blite-red); }
 
 @media (max-width: 768px) {
-  .hero-title { font-size: 2.6rem; }
-  .callout-inner { flex-direction: column; text-align: center; }
-
-  .studio-hero {
-    padding: 100px 0 60px;
-  }
-
-  .studio-features,
-  .studio-download {
-    padding: 60px 0;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    max-width: 320px;
-  }
-
-  .section-title {
-    font-size: 1.9rem;
-  }
-
-  .download-grid {
-    grid-template-columns: 1fr;
-    max-width: 100%;
-  }
-
-  .feature-grid {
-    grid-template-columns: 1fr;
-  }
+  .studio-hero { padding: 56px 0; }
+  .hero-title { font-size: 36px; }
+  .hero-subtitle { font-size: 16px; }
+  .app-body { grid-template-columns: 1fr; }
+  .app-tree { display: none; }
+  .grid th:last-child, .grid td:last-child { display: none; }
+  .feature-rows li { grid-template-columns: 1fr; gap: 4px; }
+  .studio-features, .studio-download { padding-top: 64px; }
 }
 </style>

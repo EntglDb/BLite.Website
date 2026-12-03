@@ -1,10 +1,10 @@
 <template>
   <div class="doc-page">
-    <h1>🔍 Querying</h1>
-    <p class="lead">Master BLite's powerful LINQ-based query engine with automatic index optimization.</p>
+    <h1>Querying</h1>
+    <p class="lead">Query typed collections with LINQ. The provider serves equality, ranges, <code>StartsWith</code> and <code>Contains</code> lists from B-tree indexes when one covers the property, and evaluates the rest per document.</p>
 
     <section>
-      <h2>Basic Queries</h2>
+      <h2>Basic queries</h2>
       <pre><code><span class="keyword">var</span> results = users.AsQueryable()
     .Where(u => u.Age > <span class="number">25</span>)
     .AsEnumerable();
@@ -17,37 +17,42 @@
 
     <section>
       <h2>Filtering</h2>
-      
-      <h3>Comparison Operators</h3>
+
+      <h3>Comparison operators</h3>
       <pre><code><span class="comment">// Equality</span>
 .Where(u => u.Name == <span class="string">"Alice"</span>)
 
-<span class="comment">// Greater than / Less than</span>
+<span class="comment">// Greater than, less than</span>
 .Where(u => u.Age > <span class="number">30</span>)
-.Where(u => u.Age <= <span class="number">50</span>)
+.Where(u => u.Age &lt;= <span class="number">50</span>)
 
 <span class="comment">// Range</span>
-.Where(u => u.Age >= <span class="number">18</span> && u.Age <= <span class="number">65</span>)</code></pre>
+.Where(u => u.Age >= <span class="number">18</span> &amp;&amp; u.Age &lt;= <span class="number">65</span>)
 
-      <h3>String Operations</h3>
-      <pre><code><span class="comment">// StartsWith (optimized with B-Tree index)</span>
+<span class="comment">// Membership: served from the index as a set of key lookups</span>
+<span class="keyword">var</span> ages = <span class="keyword">new</span>[] { <span class="number">20</span>, <span class="number">30</span>, <span class="number">40</span> };
+.Where(u => ages.Contains(u.Age))</code></pre>
+
+      <h3>String operations</h3>
+      <pre><code><span class="comment">// StartsWith: a range on a B-tree index</span>
 .Where(u => u.Name.StartsWith(<span class="string">"A"</span>))
 
-<span class="comment">// Contains (full scan)</span>
+<span class="comment">// Substring: evaluated per document</span>
 .Where(u => u.Email.Contains(<span class="string">"@example.com"</span>))
 
-<span class="comment">// Case-insensitive</span>
+<span class="comment">// Case-insensitive comparison: evaluated per document</span>
 .Where(u => u.Name.ToLower() == <span class="string">"alice"</span>)</code></pre>
+      <p>To search words inside text, use a full-text index and <code>FullTextMatch</code> instead of <code>Contains</code>: see <router-link to="/docs/full-text-search">Full-text search</router-link>.</p>
 
-      <h3>Logical Operators</h3>
+      <h3>Logical operators</h3>
       <pre><code><span class="comment">// AND</span>
-.Where(u => u.Age > <span class="number">25</span> && u.Name.StartsWith(<span class="string">"A"</span>))
+.Where(u => u.Age > <span class="number">25</span> &amp;&amp; u.Name.StartsWith(<span class="string">"A"</span>))
 
 <span class="comment">// OR</span>
-.Where(u => u.Age < <span class="number">18</span> || u.Age > <span class="number">65</span>)
+.Where(u => u.Age &lt; <span class="number">18</span> || u.Age > <span class="number">65</span>)
 
 <span class="comment">// NOT</span>
-.Where(u => !(u.Age >= <span class="number">18</span> && u.Age <= <span class="number">65</span>))</code></pre>
+.Where(u => !(u.Age >= <span class="number">18</span> &amp;&amp; u.Age &lt;= <span class="number">65</span>))</code></pre>
     </section>
 
     <section>
@@ -58,9 +63,10 @@
 <span class="comment">// Descending</span>
 .OrderByDescending(u => u.Name)
 
-<span class="comment">// Multiple sort keys</span>
+<span class="comment">// Several keys</span>
 .OrderBy(u => u.Age)
 .ThenBy(u => u.Name)</code></pre>
+      <p>Documents with equal sort keys come back in no defined order, and that order can differ between a query served by an index and one sorted in memory. Add a tie-breaker such as <code>.ThenBy(u => u.Id)</code> when the order of ties matters.</p>
     </section>
 
     <section>
@@ -73,12 +79,13 @@
     .Skip((page - <span class="number">1</span>) * pageSize)
     .Take(pageSize)
     .AsEnumerable();</code></pre>
+      <p><code>Skip</code>, <code>Take</code> and <code>OrderBy</code> apply in the order you write them, as in LINQ to Objects: <code>.Take(10).OrderBy(…)</code> sorts the first ten documents, it does not take the ten smallest.</p>
     </section>
 
     <section>
       <h2>Projection</h2>
-      
-      <h3>Select Specific Fields</h3>
+
+      <h3>Select fields</h3>
       <pre><code><span class="keyword">var</span> names = users.AsQueryable()
     .Select(u => u.Name)
     .AsEnumerable();
@@ -88,32 +95,34 @@
     .Select(u => <span class="keyword">new</span> { u.Name, u.Age })
     .AsEnumerable();</code></pre>
 
-      <h3>Push-down Projection <span style="font-size:0.75em;color:#06b6d4;font-weight:600;">NEW in v1.5.0</span></h3>
-      <p>When a query contains only scalar-field projections, BLite compiles the SELECT lambda into a single-pass raw-BSON reader. The source type <code>T</code> is <strong>never instantiated</strong> — only the requested bytes are read off the page.</p>
-      <pre><code><span class="comment">// Only Name and Age bytes are read — User is never allocated</span>
+      <h3>Push-down projection</h3>
+      <p>When a <code>Select</code> reads only top-level properties of the entity, BLite compiles it, together with a <code>Where</code> if there is one, into a single pass over the raw BSON. The entity type <code>T</code> is never instantiated: only the projected fields are read from each document.</p>
+      <pre><code><span class="comment">// Reads Name and Age from the BSON; no User object is created</span>
 <span class="keyword">var</span> dtos = users.AsQueryable()
-    .Select(u => <span class="keyword">new</span> UserDto(u.Name, u.Age))
+    .Select(u => <span class="keyword">new</span> <span class="type">UserDto</span>(u.Name, u.Age))
     .ToList();
 
-<span class="comment">// WHERE + SELECT: both evaluated in a single BSON pass</span>
+<span class="comment">// WHERE and SELECT evaluated in the same pass</span>
 <span class="keyword">var</span> adults = users.AsQueryable()
     .Where(u => u.Age >= <span class="number">18</span>)
     .Select(u => <span class="keyword">new</span> { u.Name, u.Age })
     .ToList();</code></pre>
       <div class="info-box">
-        <strong>⚡ When push-down fires:</strong> SELECT with scalar fields only, with or without a WHERE clause. Queries that include <code>OrderBy</code> / <code>Take</code> / <code>Skip</code> <em>after</em> the projection still benefit — the ordering/paging is applied on the already-projected <code>IEnumerable&lt;TResult&gt;</code>. Complex/nested fields (e.g. <code>x.Address</code>) automatically fall back to the standard path.
+        <div class="info-header">When push-down applies</div>
+        <p>Constructor, anonymous-type and single-field projections of top-level properties. A projection with a nested path (<code>u.Address.City</code>) or a method call on a property takes the standard path, which materializes <code>T</code> and then projects.</p>
       </div>
     </section>
 
     <section>
-      <h2>Async LINQ <span style="font-size:0.75em;color:#06b6d4;font-weight:600;">v1.4.0+</span></h2>
-      <p><code>AsQueryable()</code> returns <code>IBLiteQueryable&lt;T&gt;</code>, which preserves the async chain across all LINQ operators.</p>
-      <pre><code><span class="comment">// Async terminal operators</span>
+      <h2>Async LINQ</h2>
+      <p><code>AsQueryable()</code> returns <code>IBLiteQueryable&lt;T&gt;</code>, and the extensions in <code>BLite.Core.Query</code> add async terminals: <code>ToListAsync</code>, <code>ToArrayAsync</code>, <code>FirstAsync</code>, <code>FirstOrDefaultAsync</code>, <code>SingleAsync</code>, <code>SingleOrDefaultAsync</code>, <code>LastAsync</code>, <code>ElementAtAsync</code>, <code>CountAsync</code>, <code>LongCountAsync</code>, <code>AnyAsync</code>, <code>AllAsync</code>, <code>SumAsync</code>, <code>AverageAsync</code>, <code>MinAsync</code>, <code>MaxAsync</code>, <code>ForEachAsync</code> and <code>AsAsyncEnumerable</code>.</p>
+      <pre><code><span class="keyword">using</span> BLite.Core.Query;
+
 <span class="keyword">var</span> list  = <span class="keyword">await</span> users.AsQueryable().Where(u => u.Age > <span class="number">25</span>).ToListAsync();
 <span class="keyword">var</span> count = <span class="keyword">await</span> users.AsQueryable().CountAsync();
-<span class="keyword">var</span> any   = <span class="keyword">await</span> users.AsQueryable().AnyAsync(u => u.Active);
+<span class="keyword">var</span> any   = <span class="keyword">await</span> users.AsQueryable().AnyAsync(u => u.Age > <span class="number">60</span>);
 
-<span class="comment">// Async streaming via IAsyncEnumerable&lt;T&gt;</span>
+<span class="comment">// Streaming as IAsyncEnumerable&lt;T&gt;</span>
 <span class="keyword">await foreach</span> (<span class="keyword">var</span> user <span class="keyword">in</span> users.AsQueryable().Where(u => u.Age > <span class="number">25</span>).AsAsyncEnumerable())
 {
     Console.WriteLine(user.Name);
@@ -147,57 +156,64 @@
     </section>
 
     <section>
-      <h2>Index Optimization</h2>
-      <p>BLite automatically uses B-Tree indexes when available:</p>
-      <pre><code><span class="comment">// Create an index on Age</span>
-users.EnsureIndex(u => u.Age);
+      <h2>Indexes</h2>
+      <p>Declare indexes in <code>OnModelCreating</code>, or create them at runtime. Either way the index is filled from the documents already in the collection.</p>
+      <pre><code><span class="comment">// In the context</span>
+<span class="keyword">protected override void</span> OnModelCreating(<span class="type">ModelBuilder</span> modelBuilder)
+{
+    modelBuilder.Entity&lt;<span class="type">User</span>&gt;().HasIndex(u => u.Age);
+    modelBuilder.Entity&lt;<span class="type">User</span>&gt;().HasIndex(u => u.Email, unique: <span class="keyword">true</span>);
+}
 
-<span class="comment">// This query now uses the index</span>
+<span class="comment">// At runtime; returns the existing index if there is one</span>
+<span class="keyword">await</span> users.EnsureIndexAsync(u => u.Age);
+
+<span class="comment">// This query now reads a range of the index</span>
 <span class="keyword">var</span> results = users.AsQueryable()
-    .Where(u => u.Age > <span class="number">30</span>) <span class="comment">// ← Index hit!</span>
+    .Where(u => u.Age > <span class="number">30</span>)
     .AsEnumerable();
 
-<span class="comment">// Enum properties can also be indexed (v1.7.0)</span>
-orders.EnsureIndex(o => o.Status);
+<span class="comment">// Enum properties can be indexed too</span>
+modelBuilder.Entity&lt;<span class="type">Order</span>&gt;().HasIndex(o => o.Status);
 <span class="keyword">var</span> shipped = orders.AsQueryable()
     .Where(o => o.Status == <span class="type">OrderStatus</span>.Shipped)
     .AsEnumerable();</code></pre>
+      <p>Enum keys are stored as their underlying integer value, so ordering and range queries on them work. A unique index rejects a second document with the same key with <code>BLiteValidationException</code>.</p>
 
-      <div class="info-box">
-        <strong>💡 Tip:</strong> Use <code>.Explain()</code> to see query execution plans and verify index usage. Enum index keys are stored as their underlying integer value (<code>int</code>, <code>byte</code>, <code>long</code>) — ordering and range queries work correctly.
-      </div>
-
-      <h3>Nested Property Indexes <span style="font-size:0.75em;color:#06b6d4;font-weight:600;">NEW in v3.0.0</span></h3>
-      <p>Index on properties inside embedded sub-objects using a standard lambda path. BLite derives the B-Tree key path automatically and skips records where an intermediate property is <code>null</code>.</p>
-      <pre><code><span class="comment">// Configure in OnModelCreating</span>
+      <h3>Indexes on nested properties</h3>
+      <p>Index a property of an embedded object with a lambda path. BLite derives the key path from it, and a document whose intermediate property is <code>null</code> is left out of the index without an error.</p>
+      <pre><code><span class="comment">// In OnModelCreating</span>
 modelBuilder.Entity&lt;<span class="type">Customer</span>&gt;()
-    .HasIndex(x => x.Address.City);      <span class="comment">// → path "address.city"</span>
+    .HasIndex(x => x.Address.City);                   <span class="comment">// key path "address.city"</span>
 
 modelBuilder.Entity&lt;<span class="type">Order</span>&gt;()
-    .HasIndex(x => x.Shipping.Address.PostalCode);  <span class="comment">// deeper nesting OK</span>
+    .HasIndex(x => x.Shipping.Address.PostalCode);    <span class="comment">// deeper nesting works too</span>
 
-<span class="comment">// The LINQ engine picks up the index automatically</span>
+<span class="comment">// The provider picks the index up</span>
 <span class="keyword">var</span> customers = db.Customers.AsQueryable()
     .Where(c => c.Address.City == <span class="string">"Milan"</span>)
-    .ToList();  <span class="comment">// ← B-Tree hit on "address.city"</span>
-
-<span class="keyword">var</span> orders = db.Orders.AsQueryable()
-    .Where(o => o.Shipping.Address.PostalCode == <span class="string">"20100"</span>)
     .ToList();</code></pre>
-      <div class="info-box">
-        <strong>⚙️ How it works:</strong> BLite walks the lambda path at index-time to extract the leaf value. If any intermediate property is <code>null</code>, the document is silently skipped — no exception is thrown and the document is simply not indexed for that field.
-      </div>
     </section>
 
     <section>
-      <h2>Advanced Examples</h2>
-      
-      <h3>Complex Filter</h3>
+      <h2>Null values and indexes</h2>
+      <p>Typed indexes do not store null keys. Since 5.4.0 the planner accounts for that, so these queries return the documents whose value is null:</p>
+      <ul>
+        <li><code>x.Prop == null</code>, alone or inside <code>&amp;&amp;</code> and <code>||</code>, is evaluated per document, where a null field and an absent field both match.</li>
+        <li><code>list.Contains(x.Prop)</code> with a <code>null</code> in the list is evaluated per document; a list without <code>null</code> is still served by the index.</li>
+        <li><code>OrderBy(x => x.Prop).Skip(n).Take(m)</code> is read from the index only when the property cannot hold null. A <code>Nullable&lt;T&gt;</code>, a <code>string?</code>, or a reference type declared outside a nullable context takes the general path, which sorts nulls first ascending and last descending, as LINQ does.</li>
+        <li><code>x.Prop != value</code> matches documents whose property is null or absent (since 5.3.0).</li>
+      </ul>
+      <p>Queries on these shapes return the same documents with or without an index; a null lookup with no other indexed condition reads every document.</p>
+    </section>
+
+    <section>
+      <h2>Advanced example</h2>
       <pre><code><span class="keyword">var</span> results = users.AsQueryable()
-    .Where(u => 
-        u.Age >= <span class="number">25</span> && 
-        u.Age <= <span class="number">50</span> && 
-        u.Name.StartsWith(<span class="string">"A"</span>) &&
+    .Where(u =>
+        u.Age >= <span class="number">25</span> &amp;&amp;
+        u.Age &lt;= <span class="number">50</span> &amp;&amp;
+        u.Name.StartsWith(<span class="string">"A"</span>) &amp;&amp;
         u.Email.Contains(<span class="string">"@company.com"</span>)
     )
     .OrderBy(u => u.Age)
@@ -207,22 +223,3 @@ modelBuilder.Entity&lt;<span class="type">Order</span>&gt;()
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page { max-width: 800px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.number { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-.info-box { padding: 16px 20px; border-radius: 8px; margin: 24px 0; border-left: 4px solid #06b6d4; background: rgba(6, 182, 212, 0.05); }
-</style>

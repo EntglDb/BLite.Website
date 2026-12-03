@@ -1,368 +1,361 @@
 <template>
   <div class="doc-page">
-    <h1>🔌 <span class="title-gradient">Schema-less API</span></h1>
+    <h1>Schema-less API</h1>
     <p class="lead">
-      When compile-time types are unavailable — server-side processing, migrations, scripting, or interop scenarios —
-      BLite exposes a fully schema-less BSON API via <code>BLiteEngine</code> and <code>DynamicCollection</code>.
-      Both paths share the same kernel: StorageEngine, B-Tree, WAL, Vector and Spatial indexes.
+      When compile-time types are not available (server-side processing, migrations, scripting, interop),
+      BLite exposes a schema-less BSON API through <code>BLiteEngine</code> and <code>DynamicCollection</code>.
+      It runs on the same storage engine as the typed API: the same pages, WAL, B-tree, vector, spatial and full-text indexes.
     </p>
 
     <div class="info-box">
-      <div class="info-header">📌 Two Modes, One Kernel</div>
-      <table>
-        <thead>
-          <tr><th></th><th>DocumentDbContext</th><th>BLiteEngine</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Type safety</strong></td><td>✅ Compile-time</td><td>Runtime <code>BsonDocument</code></td></tr>
-          <tr><td><strong>Source generators</strong></td><td>✅ Zero reflection</td><td>—</td></tr>
-          <tr><td><strong>LINQ IQueryable</strong></td><td>✅ Full</td><td>—</td></tr>
-          <tr><td><strong>Schema-less / dynamic</strong></td><td>—</td><td>✅</td></tr>
-          <tr><td><strong>Server / scripting mode</strong></td><td>—</td><td>✅</td></tr>
-          <tr><td><strong>Performance</strong></td><td>✅ Max (generated mappers)</td><td>✅ Near-identical</td></tr>
-          <tr><td><strong>Shared storage file</strong></td><td>✅</td><td>✅</td></tr>
-        </tbody>
-      </table>
+      <div class="info-header">Two APIs, one engine</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th></th><th>DocumentDbContext</th><th>BLiteEngine</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Documents</td><td>Your C# types, checked at compile time</td><td><code>BsonDocument</code>, checked at run time</td></tr>
+            <tr><td>Mapping</td><td>Source-generated mappers, no reflection</td><td>None needed</td></tr>
+            <tr><td>Queries</td><td>LINQ <code>IQueryable</code></td><td><router-link to="/docs/blql">BLQL</router-link>, predicates, index range scans</td></tr>
+            <tr><td>Documents larger than a page</td><td>Yes, in overflow pages</td><td>Read: yes. Write: no, one page at most</td></tr>
+            <tr><td>Storage file</td><td colspan="2">The same file; both APIs can open it</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <section>
-      <h2>Entry Point</h2>
-      <pre><code><span class="keyword">using</span> <span class="keyword">var</span> engine = <span class="keyword">new</span> <span class="type">BLiteEngine</span>(<span class="string">"data.db"</span>);
+      <h2>Entry point</h2>
+      <pre><code><span class="keyword">using var</span> engine = <span class="keyword">new</span> <span class="type">BLiteEngine</span>(<span class="string">"data.db"</span>);
 
-<span class="comment">// Open or create a schema-less collection</span>
+<span class="comment">// Open or create a schema-less collection (ObjectId keys by default)</span>
 <span class="keyword">var</span> orders = engine.GetOrCreateCollection(<span class="string">"orders"</span>, <span class="type">BsonIdType</span>.ObjectId);
 
 <span class="comment">// List all collections</span>
 <span class="type">IReadOnlyList</span>&lt;<span class="keyword">string</span>&gt; names = engine.ListCollections();
 
 <span class="comment">// Drop a collection</span>
-engine.DropCollection(<span class="string">"orders"</span>);</code></pre>
+<span class="keyword">bool</span> dropped = engine.DropCollection(<span class="string">"orders"</span>);</code></pre>
+      <p>
+        Every data method is async; the synchronous <code>Insert</code>, <code>FindById</code>, <code>Find</code> and their bulk variants were removed in 4.0.
+      </p>
     </section>
 
     <section>
       <h2>Insert</h2>
-      <h3>Sync</h3>
-      <pre><code><span class="comment">// Build a BsonDocument using the engine's field-name dictionary</span>
+      <pre><code><span class="comment">// Build a BsonDocument; field names go into the engine's shared dictionary</span>
 <span class="keyword">var</span> doc = orders.CreateDocument(
     [<span class="string">"status"</span>, <span class="string">"total"</span>, <span class="string">"currency"</span>],
-    b => b
-        .Set(<span class="string">"status"</span>,   <span class="string">"pending"</span>)
-        .Set(<span class="string">"total"</span>,    <span class="number">199.99</span>)
-        .Set(<span class="string">"currency"</span>, <span class="string">"EUR"</span>));
+    b =&gt; b
+        .AddString(<span class="string">"status"</span>,   <span class="string">"pending"</span>)
+        .AddDouble(<span class="string">"total"</span>,    <span class="number">199.99</span>)
+        .AddString(<span class="string">"currency"</span>, <span class="string">"EUR"</span>));
 
-<span class="type">BsonId</span> id = orders.Insert(doc);</code></pre>
-
-      <h3>Async</h3>
-      <pre><code><span class="comment">// Async single insert</span>
 <span class="type">BsonId</span> id = <span class="keyword">await</span> orders.InsertAsync(doc, ct);
 
-<span class="comment">// Bulk insert (single transaction)</span>
-<span class="type">List</span>&lt;<span class="type">BsonId</span>&gt; ids = orders.InsertBulk([doc1, doc2, doc3]);
+<span class="comment">// Bulk insert (one transaction)</span>
 <span class="type">List</span>&lt;<span class="type">BsonId</span>&gt; ids = <span class="keyword">await</span> orders.InsertBulkAsync([doc1, doc2, doc3], ct);</code></pre>
+      <div class="note-box">
+        <p>
+          A schema-less document must fit in one page: about 16 KB of BSON with the default page size.
+          A larger one is rejected with <code>BLiteValidationException</code>. Typed collections store larger documents in overflow pages;
+          since 5.4.0 the schema-less API reads those too, so such a collection can be read and queried here (and in BLite Studio).
+        </p>
+      </div>
     </section>
 
     <section>
       <h2>Read</h2>
 
       <h3>Primary-key lookup</h3>
-      <pre><code><span class="type">BsonDocument</span>? doc = orders.FindById(id);
-<span class="type">BsonDocument</span>? doc = <span class="keyword">await</span> orders.FindByIdAsync(id, ct);</code></pre>
+      <pre><code><span class="type">BsonDocument</span>? doc = <span class="keyword">await</span> orders.FindByIdAsync(id, ct);</code></pre>
 
       <h3>Full collection scan</h3>
-      <pre><code><span class="keyword">foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.FindAll()) { ... }
-
-<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.FindAllAsync(ct)) { ... }</code></pre>
+      <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.FindAllAsync(ct)) { ... }</code></pre>
 
       <h3>Predicate filter</h3>
-      <pre><code><span class="comment">// Sync predicate filter</span>
-<span class="keyword">var</span> pending = orders.Find(d => d.GetString(<span class="string">"status"</span>) == <span class="string">"pending"</span>);
+      <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.FindAsync(
+    d =&gt; d.TryGetString(<span class="string">"status"</span>, <span class="keyword">out var</span> s) &amp;&amp; s == <span class="string">"pending"</span>, ct)) { ... }</code></pre>
 
-<span class="comment">// Async predicate filter</span>
-<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.FindAsync(d => d.GetDouble(<span class="string">"total"</span>) > <span class="number">100</span>, ct)) { ... }</code></pre>
-
-      <h3>Zero-copy predicate scan</h3>
-      <p>Use <code>BsonSpanReader</code> to filter directly on the raw bytes — no heap allocation per document:</p>
-      <pre><code><span class="keyword">var</span> shipped = orders.Scan(reader =>
+      <h3>Raw-bytes predicate scan</h3>
+      <p><code>ScanAsync</code> hands the predicate a <code>BsonSpanReader</code> over the stored bytes, so a document is materialized only when it matches:</p>
+      <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.ScanAsync(reader =&gt;
 {
-    <span class="keyword">if</span> (reader.TryReadString(<span class="string">"status"</span>, <span class="keyword">out var</span> status))
-        <span class="keyword">return</span> status == <span class="string">"shipped"</span>;
+    reader.ReadDocumentSize();
+    <span class="keyword">while</span> (reader.Remaining &gt; <span class="number">0</span>)
+    {
+        <span class="keyword">var</span> type = reader.ReadBsonType();
+        <span class="keyword">if</span> (type == <span class="type">BsonType</span>.EndOfDocument) <span class="keyword">break</span>;
+        <span class="keyword">if</span> (reader.ReadElementHeader() == <span class="string">"status"</span>)
+            <span class="keyword">return</span> type == <span class="type">BsonType</span>.String &amp;&amp; reader.ReadString() == <span class="string">"shipped"</span>;
+        reader.SkipValue(type);
+    }
     <span class="keyword">return false</span>;
-});</code></pre>
+})) { ... }</code></pre>
 
-      <h3>B-Tree range query</h3>
-      <pre><code><span class="keyword">var</span> recent = orders.QueryIndex(<span class="string">"idx_placed_at"</span>, minDate, maxDate);</code></pre>
+      <h3>B-tree range query</h3>
+      <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.QueryIndexAsync(<span class="string">"idx_placed_at"</span>, minDate, maxDate)) { ... }
+
+<span class="comment">// Descending</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.QueryIndexAsync(<span class="string">"idx_total"</span>, <span class="number">100</span>, <span class="number">500</span>, ascending: <span class="keyword">false</span>)) { ... }</code></pre>
+      <p>
+        Bounds are inclusive; <code>null</code> leaves a side open. Numeric bounds match values of every numeric type by exact value:
+        <code>QueryIndexAsync(name, 1, 2.5)</code> returns documents whose value is an Int32, Int64, Double or Decimal128 from 1 to 2.5.
+        A <code>bool</code> bound matches Boolean values. Since 5.4.0 a <code>long</code> bound is a number, not a date:
+        pass <code>DateTime</code> or <code>DateTimeOffset</code> for date fields.
+      </p>
 
       <h3>Count</h3>
-      <pre><code><span class="keyword">int</span> total = orders.Count();</code></pre>
+      <pre><code><span class="keyword">int</span> total = <span class="keyword">await</span> orders.CountAsync(ct);</code></pre>
 
       <h3>Read fields from a BsonDocument</h3>
       <pre><code><span class="keyword">if</span> (doc <span class="keyword">is not null</span>)
 {
-    <span class="keyword">string</span>  status   = doc.GetString(<span class="string">"status"</span>);
-    <span class="keyword">double</span>  total    = doc.GetDouble(<span class="string">"total"</span>);
-    <span class="type">BsonId</span>  docId    = doc.Id;
+    <span class="keyword">string</span> status = doc.GetValue(<span class="string">"status"</span>).AsString;   <span class="comment">// GetValue returns BsonValue.Null when the field is missing</span>
+    <span class="keyword">double</span> total  = doc.GetValue(<span class="string">"total"</span>).AsDouble;    <span class="comment">// As* throws when the stored type differs</span>
+    doc.TryGetId(<span class="keyword">out</span> <span class="type">BsonId</span> docId);
+
+    <span class="keyword">if</span> (doc.TryGetString(<span class="string">"nickname"</span>, <span class="keyword">out var</span> nickname)) { ... }   <span class="comment">// no exception when absent</span>
 }</code></pre>
     </section>
 
     <section>
-      <h2>Vector &amp; Spatial Search</h2>
-      <pre><code><span class="comment">// Vector similarity search (HNSW)</span>
-<span class="keyword">var</span> similar = orders.VectorSearch(<span class="string">"idx_embedding"</span>, queryVector, k: <span class="number">10</span>);
+      <h2>Vector, spatial and full-text search</h2>
+      <pre><code><span class="comment">// Vector similarity (HNSW)</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.VectorSearchAsync(<span class="string">"idx_embedding"</span>, queryVector, k: <span class="number">10</span>)) { ... }
 
-<span class="comment">// Geospatial proximity (Milan, 5 km radius)</span>
-<span class="keyword">var</span> nearby = orders.Near(<span class="string">"idx_location"</span>, (<span class="number">45.46</span>, <span class="number">9.18</span>), radiusKm: <span class="number">5.0</span>);
+<span class="comment">// Proximity: (latitude, longitude), radius in km</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.NearAsync(<span class="string">"idx_location"</span>, (<span class="number">45.46</span>, <span class="number">9.18</span>), radiusKm: <span class="number">5.0</span>)) { ... }
 
-<span class="comment">// Bounding box</span>
-<span class="keyword">var</span> inArea = orders.Within(<span class="string">"idx_location"</span>, (<span class="number">45.0</span>, <span class="number">9.0</span>), (<span class="number">46.0</span>, <span class="number">10.0</span>));</code></pre>
+<span class="comment">// Bounding box: (minLat, minLon), (maxLat, maxLon)</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.WithinAsync(<span class="string">"idx_location"</span>, (<span class="number">45.0</span>, <span class="number">9.0</span>), (<span class="number">46.0</span>, <span class="number">10.0</span>))) { ... }
+
+<span class="comment">// Full-text (BM25), on an index created with CreateFullTextIndexAsync</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> hit <span class="keyword">in</span> notes.FullTextSearchAsync(<span class="string">"idx_body"</span>, <span class="string">"embedded database"</span>, k: <span class="number">10</span>))
+    Console.WriteLine(<span class="string">$"{hit.Score:F2}"</span>);</code></pre>
+      <p>Full-text search arrived in 5.3.0; analysis and ranking are described on the <router-link to="/docs/full-text-search">full-text search</router-link> page.</p>
     </section>
 
     <section>
-      <h2>Vector Source Configuration <span style="font-size:0.6em;vertical-align:middle;background:rgba(231,76,60,0.15);color:var(--blite-red);padding:2px 8px;border-radius:12px;font-weight:600">NEW in v1.11.0</span></h2>
+      <h2>Vector source configuration</h2>
       <p>
-        BLite allows you to define a <strong>Vector Source Configuration</strong> on the collection metadata to optimize
-        RAG (Retrieval-Augmented Generation) scenarios. It defines which BSON fields should be used to build the normalized
-        input text for your embedding model.
+        A <code>VectorSourceConfig</code> stored in the collection metadata records which fields make up the text you send to an
+        embedding model, so every indexer and retriever builds the same input string.
       </p>
       <pre><code><span class="keyword">using</span> BLite.Core.Storage;
+<span class="keyword">using</span> BLite.Core.Text;
 
-<span class="comment">// 1. Define fields to include and their relative weights</span>
-<span class="keyword">var</span> config = <span class="keyword">new</span> <span class="type">VectorSourceConfig</span>()
-    .Add(<span class="string">"title"</span>,   weight: <span class="number">2.0</span>)   <span class="comment">// Boost important fields</span>
-    .Add(<span class="string">"content"</span>, weight: <span class="number">1.0</span>)
-    .Add(<span class="string">"tags"</span>,    weight: <span class="number">0.5</span>);
+<span class="comment">// 1. Choose the fields, with an optional prefix or suffix each</span>
+<span class="keyword">var</span> config = <span class="keyword">new</span> <span class="type">VectorSourceConfig</span>();
+config.Fields.Add(<span class="keyword">new</span> <span class="type">VectorSourceField</span> { Path = <span class="string">"title"</span> });
+config.Fields.Add(<span class="keyword">new</span> <span class="type">VectorSourceField</span> { Path = <span class="string">"content"</span> });
+config.Fields.Add(<span class="keyword">new</span> <span class="type">VectorSourceField</span> { Path = <span class="string">"tags"</span>, Prefix = <span class="string">"tags: "</span> });
 
-<span class="comment">// 2. Set it on a collection metadata (persisted)</span>
+<span class="comment">// 2. Store it in the collection metadata</span>
 engine.SetVectorSource(<span class="string">"documents"</span>, config);
 
-<span class="comment">// 3. Retrieve it later</span>
-<span class="keyword">var</span> savedConfig = engine.GetVectorSource(<span class="string">"documents"</span>);
+<span class="comment">// 3. Read it back later</span>
+<span class="keyword">var</span> saved = engine.GetVectorSource(<span class="string">"documents"</span>);
 
-<span class="comment">// 4. Use TextNormalizer to build final text from any document</span>
-<span class="keyword">string</span> text = <span class="type">TextNormalizer</span>.BuildEmbeddingText(doc, savedConfig);</code></pre>
-<div class="tip-box">
-  <strong>⚡ Efficient RAG</strong> — by storing the normalization rules in the database, your application can
-  reliably reconstruct the exact input string used for embeddings, ensuring consistency across different
-  indexing and retrieval agents.
-</div>
+<span class="comment">// 4. Build the embedding text for a document</span>
+<span class="keyword">string</span> text = <span class="type">TextNormalizer</span>.BuildEmbeddingText(doc, saved!);   <span class="comment">// normalized "path:value" pairs</span>
+<span class="keyword">string</span> raw  = saved!.BuildText(doc);                             <span class="comment">// values joined with Separator (default " ")</span></code></pre>
     </section>
 
     <section>
-      <h2>Update &amp; Delete</h2>
-      <pre><code><span class="comment">// Sync</span>
-<span class="keyword">bool</span> updated = orders.Update(id, newDoc);
-<span class="keyword">bool</span> deleted = orders.Delete(id);
-
-<span class="comment">// Async (collection-level)</span>
-<span class="keyword">bool</span> updated = <span class="keyword">await</span> orders.UpdateAsync(id, newDoc, ct);
+      <h2>Update and delete</h2>
+      <pre><code><span class="keyword">bool</span> updated = <span class="keyword">await</span> orders.UpdateAsync(id, newDoc, ct);
 <span class="keyword">bool</span> deleted = <span class="keyword">await</span> orders.DeleteAsync(id, ct);
 
-<span class="comment">// Bulk (single transaction)</span>
-<span class="keyword">int</span> updatedCount = orders.UpdateBulk([(id1, doc1), (id2, doc2)]);
-<span class="keyword">int</span> deletedCount = orders.DeleteBulk([id1, id2, id3]);
-
-<span class="comment">// Bulk async</span>
+<span class="comment">// Bulk (one transaction)</span>
 <span class="keyword">int</span> updatedCount = <span class="keyword">await</span> orders.UpdateBulkAsync([(id1, doc1), (id2, doc2)], ct);
-<span class="keyword">int</span> deletedCount = <span class="keyword">await</span> orders.DeleteBulkAsync([id1, id2, id3], ct);</code></pre>
+<span class="keyword">int</span> deletedCount = <span class="keyword">await</span> orders.DeleteBulkAsync([id1, id2, id3], ct);
+
+<span class="comment">// Remove every document, keep the collection and its indexes</span>
+<span class="keyword">int</span> removed = <span class="keyword">await</span> orders.TruncateAsync(ct);</code></pre>
     </section>
 
     <section>
       <h2>Upsert</h2>
       <p>
-        <code>UpsertAsync</code> inserts a document if its <code>_id</code> is unset/absent or not
-        present in the collection, otherwise it replaces the existing document with that id. It
-        is <strong>not</strong> a <code>FindByIdAsync</code> followed by a separate
-        <code>InsertAsync</code>/<code>UpdateAsync</code> call — each document is resolved with a
-        single primary-index lookup inside one transaction.
+        <code>UpsertAsync</code> inserts a document if its <code>_id</code> is unset or not present in the collection, and otherwise
+        replaces the stored document with that id. Each document is resolved with a single primary-index lookup inside one
+        transaction, not with a <code>FindByIdAsync</code> followed by a separate insert or update.
       </p>
-      <pre><code><span class="comment">// New document (no _id, or an _id not yet in the collection) → inserted</span>
+      <pre><code><span class="comment">// New document (no _id, or an _id not yet stored): inserted</span>
 <span class="type">UpsertResult</span>&lt;<span class="type">BsonId</span>&gt; inserted = <span class="keyword">await</span> orders.UpsertAsync(newDoc, ct);
 Console.WriteLine(inserted.Inserted); <span class="comment">// true</span>
 
-<span class="comment">// Existing document → replaced in place, no "Duplicate key" exception</span>
+<span class="comment">// Existing document: replaced in place, no duplicate-key error</span>
 <span class="type">UpsertResult</span>&lt;<span class="type">BsonId</span>&gt; replaced = <span class="keyword">await</span> orders.UpsertAsync(existingDoc, ct);
 Console.WriteLine(replaced.Inserted); <span class="comment">// false</span>
 
-<span class="comment">// Bulk (single transaction) — each document resolved independently, in order</span>
+<span class="comment">// Bulk (one transaction), each document resolved in order</span>
 <span class="type">List</span>&lt;<span class="type">UpsertResult</span>&lt;<span class="type">BsonId</span>&gt;&gt; results = <span class="keyword">await</span> orders.UpsertBulkAsync([doc1, doc2, doc3], ct);</code></pre>
     </section>
 
     <section>
-      <h2>Index Management</h2>
-      <pre><code><span class="comment">// B-Tree secondary index on a top-level field</span>
-orders.CreateIndex(<span class="string">"status"</span>);
-orders.CreateIndex(<span class="string">"placed_at"</span>, unique: <span class="keyword">false</span>);
-orders.CreateIndex(<span class="string">"order_number"</span>, unique: <span class="keyword">true</span>);
+      <h2>Index management</h2>
+      <pre><code><span class="comment">// B-tree secondary index; the default name is "idx_" + the lower-cased path</span>
+<span class="keyword">await</span> orders.CreateIndexAsync(<span class="string">"status"</span>);                       <span class="comment">// idx_status</span>
+<span class="keyword">await</span> orders.CreateIndexAsync(<span class="string">"order_number"</span>, unique: <span class="keyword">true</span>);
 
-<span class="comment">// Nested path index (dot-notation) — NEW in v3.0.0</span>
-orders.CreateIndex(<span class="string">"shipping.city"</span>);           <span class="comment">// indexes doc["shipping"]["city"]</span>
-orders.CreateIndex(<span class="string">"customer.address.zip"</span>);     <span class="comment">// arbitrary depth; null intermediates skipped</span>
+<span class="comment">// Nested path (dot notation)</span>
+<span class="keyword">await</span> orders.CreateIndexAsync(<span class="string">"shipping.city"</span>);                <span class="comment">// doc["shipping"]["city"]</span>
+<span class="keyword">await</span> orders.CreateIndexAsync(<span class="string">"customer.address.zip"</span>);         <span class="comment">// any depth</span>
 
-<span class="comment">// Vector index (HNSW) — also supports nested paths</span>
-orders.CreateVectorIndex(<span class="string">"embedding"</span>, dimensions: <span class="number">1536</span>, metric: <span class="type">VectorMetric</span>.Cosine);
-orders.CreateVectorIndex(<span class="string">"meta.embedding"</span>, dimensions: <span class="number">768</span>, metric: <span class="type">VectorMetric</span>.Cosine);
+<span class="comment">// Vector (HNSW), spatial (R-tree) and full-text indexes, nested paths included</span>
+<span class="keyword">await</span> orders.CreateVectorIndexAsync(<span class="string">"embedding"</span>, dimensions: <span class="number">1536</span>, metric: <span class="type">VectorMetric</span>.Cosine);
+<span class="keyword">await</span> orders.CreateSpatialIndexAsync(<span class="string">"store.location"</span>);
+<span class="keyword">await</span> notes.CreateFullTextIndexAsync(<span class="string">"body"</span>);
 
-<span class="comment">// Spatial index (R-Tree) — also supports nested paths</span>
-orders.CreateSpatialIndex(<span class="string">"location"</span>);
-orders.CreateSpatialIndex(<span class="string">"store.location"</span>);
-
-<span class="comment">// Introspect / drop</span>
+<span class="comment">// Introspect and drop</span>
 <span class="type">IReadOnlyList</span>&lt;<span class="keyword">string</span>&gt; indexes = orders.ListIndexes();
-orders.DropIndex(<span class="string">"idx_status"</span>);</code></pre>
+<span class="keyword">bool</span> dropped = orders.DropIndex(<span class="string">"idx_status"</span>);</code></pre>
+
+      <p>
+        A unique index rejects a second document with the same value (<code>InvalidOperationException</code>).
+        A schema-less index also indexes an explicit BSON <code>null</code>, so a unique index accepts only one.
+      </p>
+
+      <h3>Index keys since 5.4.0</h3>
+      <ul>
+        <li>All numbers share one key order: <code>5</code>, <code>5L</code>, <code>5.0</code> and <code>5.00m</code> are the same key, and a range over numbers covers every numeric type.</li>
+        <li>Decimal128 and Boolean values are indexed.</li>
+        <li>Indexes written by an earlier version are rebuilt once, on the first read-write open (a full pass over the collection). A read-only open does not rebuild; it scans instead.</li>
+        <li>A unique index that already holds numerically equal values (5 and 5.0, or -0.0 and 0.0) cannot be rebuilt, and the collection does not open until the duplicates are removed with 5.3.</li>
+        <li>Going back to 5.3 after the first 5.4 open is not supported: 5.3 opens the file but answers wrongly from the rebuilt indexes.</li>
+      </ul>
 
       <div class="info-box">
-        <div class="info-header">🗂️ Nested path indexes (v3.0.0)</div>
-        When you pass a dot-separated path such as <code>"shipping.city"</code>, BLite registers all path components as known field-name keys and traverses the document graph at index time. If an intermediate document is missing or <code>null</code>, that record is silently skipped — no exception is thrown.
-        <pre><code><span class="comment">// Build a document with a nested sub-object using AddDocument</span>
-<span class="keyword">var</span> doc = orders.CreateDocument(
+        <div class="info-header">Nested path indexes</div>
+        <p>
+          For a dot-separated path such as <code>"shipping.city"</code>, BLite registers each path component as a field name and
+          follows the path in each document. A document whose intermediate value is missing or <code>null</code> is skipped without an error.
+        </p>
+        <pre><code><span class="keyword">var</span> doc = orders.CreateDocument(
     [<span class="string">"status"</span>, <span class="string">"total"</span>, <span class="string">"shipping"</span>, <span class="string">"city"</span>, <span class="string">"country"</span>],
-    b => b
-        .Set(<span class="string">"status"</span>, <span class="string">"pending"</span>)
-        .Set(<span class="string">"total"</span>,  <span class="number">99.0</span>)
-        .AddDocument(<span class="string">"shipping"</span>, inner => inner
-            .Set(<span class="string">"city"</span>,    <span class="string">"Milan"</span>)
-            .Set(<span class="string">"country"</span>, <span class="string">"IT"</span>)));
+    b =&gt; b
+        .AddString(<span class="string">"status"</span>, <span class="string">"pending"</span>)
+        .AddDouble(<span class="string">"total"</span>,  <span class="number">99.0</span>)
+        .AddDocument(<span class="string">"shipping"</span>, inner =&gt; inner
+            .AddString(<span class="string">"city"</span>,    <span class="string">"Milan"</span>)
+            .AddString(<span class="string">"country"</span>, <span class="string">"IT"</span>)));
 
-orders.Insert(doc);
+<span class="keyword">await</span> orders.InsertAsync(doc);
 
-<span class="comment">// Now query via B-Tree range index on "shipping.city"</span>
-<span class="keyword">var</span> results = orders.QueryIndex(<span class="string">"idx_shipping.city"</span>, <span class="string">"Milan"</span>, <span class="string">"Milan"</span>);</code></pre>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> orders.QueryIndexAsync(<span class="string">"idx_shipping.city"</span>, <span class="string">"Milan"</span>, <span class="string">"Milan"</span>)) { ... }</code></pre>
       </div>
     </section>
 
     <section>
-      <h2>JSON Interop <span style="font-size:0.6em;vertical-align:middle;background:rgba(231,76,60,0.15);color:var(--blite-red);padding:2px 8px;border-radius:12px;font-weight:600">v1.7.0</span></h2>
+      <h2>Sessions</h2>
       <p>
-        <code>BsonJsonConverter</code> bridges JSON and BLite's native BSON — ideal for ingesting HTTP payloads,
-        exporting documents, or building migration scripts. It uses <code>System.Text.Json</code> (no extra dependencies)
-        and shares the engine's field-name dictionary so field compression is consistent across all operations.
+        <code>engine.OpenSession()</code> returns a <code>BLiteSession</code> with its own transaction context, for a server that shares
+        one engine between clients. Since 5.4.0 a session uses the engine's own <code>DynamicCollection</code> instances: an index created
+        through the engine or through a session applies to every write, and disposing a session leaves the engine's collections alone.
+        See <router-link to="/docs/transactions">Transactions</router-link> for conflicts between sessions.
+      </p>
+    </section>
+
+    <section>
+      <h2>JSON interop</h2>
+      <p>
+        <code>BsonJsonConverter</code> (in <code>BLite.Bson</code>) converts between JSON and BSON with <code>System.Text.Json</code>.
+        To parse JSON into a document you can insert, the converter needs the engine's field-name dictionary.
       </p>
 
       <h3>Ingest a JSON payload</h3>
-      <pre><code><span class="keyword">using</span> BLite.Bson;
+      <pre><code><span class="keyword">using</span> System.Collections.Concurrent;
+<span class="keyword">using</span> BLite.Bson;
 
-<span class="comment">// Get the engine's shared key maps (field-name compression)</span>
-<span class="keyword">var</span> (keyMap, reverseKeyMap) = engine.GetKeyMap();
+<span class="comment">// BLiteEngine exposes the dictionaries as read-only interfaces; the converter takes the</span>
+<span class="comment">// underlying ConcurrentDictionary instances (the pattern BLite.Server uses)</span>
+<span class="keyword">var</span> keyMap     = (<span class="type">ConcurrentDictionary</span>&lt;<span class="keyword">string</span>, <span class="keyword">ushort</span>&gt;)engine.GetKeyMap();
+<span class="keyword">var</span> reverseMap = (<span class="type">ConcurrentDictionary</span>&lt;<span class="keyword">ushort</span>, <span class="keyword">string</span>&gt;)engine.GetKeyReverseMap();
 
-<span class="keyword">string</span> json = <span class="string">@"{""_id"":""507f1f77bcf86cd799439011"",""status"":""pending"",""total"":199.99}"</span>;
-
-<span class="type">BsonDocument</span> doc = <span class="type">BsonJsonConverter</span>.FromJson(json, keyMap, reverseKeyMap);
-<span class="type">BsonId</span> id = orders.Insert(doc);</code></pre>
+<span class="keyword">string</span> json = <span class="string">"""{ "status": "pending", "total": 199.99 }"""</span>;
+<span class="type">BsonDocument</span> doc = <span class="type">BsonJsonConverter</span>.FromJson(json, keyMap, reverseMap);
+<span class="type">BsonId</span> id = <span class="keyword">await</span> orders.InsertAsync(doc);</code></pre>
 
       <h3>Export a document as JSON</h3>
-      <pre><code><span class="type">BsonDocument</span>? doc = orders.FindById(id);
+      <pre><code><span class="type">BsonDocument</span>? doc = <span class="keyword">await</span> orders.FindByIdAsync(id);
 
 <span class="keyword">if</span> (doc <span class="keyword">is not null</span>)
 {
-    <span class="keyword">string</span> json    = <span class="type">BsonJsonConverter</span>.ToJson(doc);                   <span class="comment">// indented</span>
-    <span class="keyword">string</span> compact = <span class="type">BsonJsonConverter</span>.ToJson(doc, indented: <span class="keyword">false</span>); <span class="comment">// compact</span>
+    <span class="keyword">string</span> json    = <span class="type">BsonJsonConverter</span>.ToJson(doc);                    <span class="comment">// indented</span>
+    <span class="keyword">string</span> compact = <span class="type">BsonJsonConverter</span>.ToJson(doc, indented: <span class="keyword">false</span>);
 }</code></pre>
 
-      <div class="info-box">
-        <div class="info-header">📖 Full type-mapping tables</div>
-        See the <a href="/docs/converters" style="color:var(--blite-red)">Converters</a> page for the complete JSON↔BSON type mapping reference.
-      </div>
+      <p>The full JSON and BSON type mapping is on the <router-link to="/docs/converters">Converters</router-link> page.</p>
     </section>
 
     <section>
-      <h2>API Reference</h2>
+      <h2>API reference</h2>
       <h3>BLiteEngine</h3>
-      <table>
-        <thead>
-          <tr><th>Method</th><th>Description</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>RegisterKeys(fieldNames)</code></td><td>Pre-register field-name strings into the engine's shared dictionary (for cross-context sync)</td></tr>
-          <tr><td><code>GetKeyMap()</code></td><td>Return the current field-name dictionary (<code>IReadOnlyDictionary&lt;string, int&gt;</code>) for external consumers</td></tr>
-          <tr><td><code>GetOrCreateCollection(name, idType)</code></td><td>Open or create a <code>DynamicCollection</code></td></tr>
-          <tr><td><code>GetCollection(name)</code></td><td>Get existing collection or <code>null</code></td></tr>
-          <tr><td><code>ListCollections()</code></td><td>List all collection names</td></tr>
-          <tr><td><code>DropCollection(name)</code></td><td>Delete a collection and all its data</td></tr>
-          <tr><td><code>Insert(collection, doc)</code></td><td>Sync insert, returns <code>BsonId</code></td></tr>
-          <tr><td><code>InsertAsync(collection, doc, ct)</code></td><td>Async insert, returns <code>Task&lt;BsonId&gt;</code></td></tr>
-          <tr><td><code>InsertBulk(collection, docs)</code></td><td>Bulk insert (one transaction), returns <code>List&lt;BsonId&gt;</code></td></tr>
-          <tr><td><code>InsertBulkAsync(collection, docs, ct)</code></td><td>Async bulk insert, returns <code>Task&lt;List&lt;BsonId&gt;&gt;</code></td></tr>
-          <tr><td><code>FindById(collection, id)</code></td><td>Sync primary-key lookup</td></tr>
-          <tr><td><code>FindByIdAsync(collection, id, ct)</code></td><td>Async primary-key lookup</td></tr>
-          <tr><td><code>FindAll(collection)</code></td><td>Sync full-collection scan</td></tr>
-          <tr><td><code>FindAllAsync(collection, ct)</code></td><td>Async streaming <code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Find(collection, predicate)</code></td><td>Sync predicate filter</td></tr>
-          <tr><td><code>FindAsync(collection, predicate, ct)</code></td><td>Async predicate filter as <code>IAsyncEnumerable</code></td></tr>
-          <tr><td><code>Update(collection, id, doc)</code></td><td>Sync update</td></tr>
-          <tr><td><code>UpdateAsync(collection, id, doc, ct)</code></td><td>Async update</td></tr>
-          <tr><td><code>UpdateBulk(collection, updates)</code></td><td>Bulk update (one transaction), returns <code>int</code></td></tr>
-          <tr><td><code>UpdateBulkAsync(collection, updates, ct)</code></td><td>Async bulk update, returns <code>Task&lt;int&gt;</code></td></tr>
-          <tr><td><code>Delete(collection, id)</code></td><td>Sync delete</td></tr>
-          <tr><td><code>DeleteAsync(collection, id, ct)</code></td><td>Async delete</td></tr>
-          <tr><td><code>DeleteBulk(collection, ids)</code></td><td>Bulk delete (one transaction), returns <code>int</code></td></tr>
-          <tr><td><code>DeleteBulkAsync(collection, ids, ct)</code></td><td>Async bulk delete, returns <code>Task&lt;int&gt;</code></td></tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>GetOrCreateCollection(name, idType)</code></td><td>Opens or creates a <code>DynamicCollection</code></td></tr>
+            <tr><td><code>GetCollection(name)</code></td><td>An existing collection, or <code>null</code></td></tr>
+            <tr><td><code>ListCollections()</code></td><td>All collection names</td></tr>
+            <tr><td><code>DropCollection(name)</code></td><td>Deletes a collection and its data; returns <code>bool</code></td></tr>
+            <tr><td><code>TruncateCollectionAsync(name, ct)</code></td><td>Removes every document; returns the count</td></tr>
+            <tr><td><code>CreateDocument(fields, builder)</code></td><td>Builds a <code>BsonDocument</code> with the engine's field dictionary</td></tr>
+            <tr><td><code>RegisterKeys(fieldNames)</code></td><td>Adds field names to the shared dictionary</td></tr>
+            <tr><td><code>GetKeyMap()</code> / <code>GetKeyReverseMap()</code></td><td>The field-name dictionary, name to ID and ID to name</td></tr>
+            <tr><td><code>InsertAsync(collection, doc, ct)</code></td><td>Insert; returns <code>BsonId</code></td></tr>
+            <tr><td><code>InsertBulkAsync(collection, docs, ct)</code></td><td>Bulk insert in one transaction; returns <code>List&lt;BsonId&gt;</code></td></tr>
+            <tr><td><code>FindByIdAsync(collection, id, ct)</code></td><td>Primary-key lookup</td></tr>
+            <tr><td><code>FindAllAsync(collection, ct)</code></td><td>Full scan as <code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>FindAsync(collection, predicate, ct)</code></td><td>Predicate filter as <code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>UpdateAsync(collection, id, doc, ct)</code></td><td>Replaces a document; returns <code>bool</code></td></tr>
+            <tr><td><code>UpdateBulkAsync(collection, updates, ct)</code></td><td>Bulk update in one transaction; returns <code>int</code></td></tr>
+            <tr><td><code>DeleteAsync(collection, id, ct)</code></td><td>Deletes a document; returns <code>bool</code></td></tr>
+            <tr><td><code>DeleteBulkAsync(collection, ids, ct)</code></td><td>Bulk delete in one transaction; returns <code>int</code></td></tr>
+            <tr><td><code>OpenSession()</code></td><td>A <code>BLiteSession</code> with its own transaction context</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3>DynamicCollection</h3>
-      <table>
-        <thead>
-          <tr><th>Method</th><th>Returns</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>CreateDocument(fields, builder)</code></td><td><code>BsonDocument</code> — builder supports <code>.AddDocument(name, inner => ...)</code> for embedded sub-objects</td></tr>
-          <tr><td><code>Insert(doc)</code></td><td><code>BsonId</code></td></tr>
-          <tr><td><code>InsertAsync(doc, ct)</code></td><td><code>Task&lt;BsonId&gt;</code></td></tr>
-          <tr><td><code>InsertBulk(docs)</code></td><td><code>List&lt;BsonId&gt;</code></td></tr>
-          <tr><td><code>InsertBulkAsync(docs, ct)</code></td><td><code>Task&lt;List&lt;BsonId&gt;&gt;</code></td></tr>
-          <tr><td><code>FindById(id)</code></td><td><code>BsonDocument?</code></td></tr>
-          <tr><td><code>FindByIdAsync(id, ct)</code></td><td><code>ValueTask&lt;BsonDocument?&gt;</code></td></tr>
-          <tr><td><code>FindAll()</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>FindAllAsync(ct)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Find(predicate)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>FindAsync(predicate, ct)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Scan(predicate)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code> (zero-copy)</td></tr>
-          <tr><td><code>QueryIndex(name, min, max)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>VectorSearch(name, vector, k)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Near(name, center, radiusKm)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Within(name, min, max)</code></td><td><code>IEnumerable&lt;BsonDocument&gt;</code></td></tr>
-          <tr><td><code>Count()</code></td><td><code>int</code></td></tr>
-          <tr><td><code>Update(id, doc)</code></td><td><code>bool</code></td></tr>
-          <tr><td><code>UpdateAsync(id, doc, ct)</code></td><td><code>Task&lt;bool&gt;</code></td></tr>
-          <tr><td><code>UpdateBulk(updates)</code></td><td><code>int</code></td></tr>
-          <tr><td><code>UpdateBulkAsync(updates, ct)</code></td><td><code>Task&lt;int&gt;</code></td></tr>
-          <tr><td><code>UpsertAsync(doc, ct)</code></td><td><code>ValueTask&lt;UpsertResult&lt;BsonId&gt;&gt;</code> — single primary-index lookup, insert or replace</td></tr>
-          <tr><td><code>UpsertBulkAsync(docs, ct)</code></td><td><code>ValueTask&lt;List&lt;UpsertResult&lt;BsonId&gt;&gt;&gt;</code></td></tr>
-          <tr><td><code>Delete(id)</code></td><td><code>bool</code></td></tr>
-          <tr><td><code>DeleteAsync(id, ct)</code></td><td><code>Task&lt;bool&gt;</code></td></tr>
-          <tr><td><code>DeleteBulk(ids)</code></td><td><code>int</code></td></tr>
-          <tr><td><code>DeleteBulkAsync(ids, ct)</code></td><td><code>Task&lt;int&gt;</code></td></tr>
-          <tr><td><code>CreateIndex / CreateVectorIndex / CreateSpatialIndex</code></td><td><code>void</code> — accepts top-level fields or dot-notation nested paths (e.g. <code>"shipping.city"</code>)</td></tr>
-          <tr><td><code>DropIndex(name)</code></td><td><code>bool</code></td></tr>
-          <tr><td><code>ListIndexes()</code></td><td><code>IReadOnlyList&lt;string&gt;</code></td></tr>
-          <tr><td><code>Watch(capturePayload)</code></td><td><code>IObservable&lt;BsonChangeEvent&gt;</code> — hot observable of real-time changes (v3.6.0). Pass <code>capturePayload: true</code> to include the full <code>BsonDocument</code> payload; default is metadata-only (ID + operation type).</td></tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>CreateDocument(fields, builder)</code></td><td><code>BsonDocument</code>; the builder supports <code>AddDocument(name, inner =&gt; ...)</code> for embedded documents</td></tr>
+            <tr><td><code>InsertAsync(doc, ct)</code></td><td><code>ValueTask&lt;BsonId&gt;</code></td></tr>
+            <tr><td><code>InsertBulkAsync(docs, ct)</code></td><td><code>ValueTask&lt;List&lt;BsonId&gt;&gt;</code></td></tr>
+            <tr><td><code>FindByIdAsync(id, ct)</code></td><td><code>ValueTask&lt;BsonDocument?&gt;</code></td></tr>
+            <tr><td><code>FindAllAsync(ct)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>FindAsync(predicate, ct)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>ScanAsync(predicate)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code>, filtered on raw bytes</td></tr>
+            <tr><td><code>QueryIndexAsync(name, min, max, ascending)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>VectorSearchAsync(name, vector, k, efSearch)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>NearAsync(name, center, radiusKm)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>WithinAsync(name, min, max)</code></td><td><code>IAsyncEnumerable&lt;BsonDocument&gt;</code></td></tr>
+            <tr><td><code>FullTextSearchAsync(name, query, k, matchAllTerms, ct)</code></td><td><code>IAsyncEnumerable&lt;FullTextSearchResult&lt;BsonDocument&gt;&gt;</code></td></tr>
+            <tr><td><code>CountAsync(ct)</code></td><td><code>Task&lt;int&gt;</code></td></tr>
+            <tr><td><code>UpdateAsync(id, doc, ct)</code></td><td><code>ValueTask&lt;bool&gt;</code></td></tr>
+            <tr><td><code>UpdateBulkAsync(updates, ct)</code></td><td><code>ValueTask&lt;int&gt;</code></td></tr>
+            <tr><td><code>UpsertAsync(doc, ct)</code></td><td><code>ValueTask&lt;UpsertResult&lt;BsonId&gt;&gt;</code>: one primary-index lookup, insert or replace</td></tr>
+            <tr><td><code>UpsertBulkAsync(docs, ct)</code></td><td><code>ValueTask&lt;List&lt;UpsertResult&lt;BsonId&gt;&gt;&gt;</code></td></tr>
+            <tr><td><code>DeleteAsync(id, ct)</code></td><td><code>ValueTask&lt;bool&gt;</code></td></tr>
+            <tr><td><code>DeleteBulkAsync(ids, ct)</code></td><td><code>ValueTask&lt;int&gt;</code></td></tr>
+            <tr><td><code>TruncateAsync(ct)</code></td><td><code>Task&lt;int&gt;</code></td></tr>
+            <tr><td><code>CreateIndexAsync</code> / <code>CreateVectorIndexAsync</code> / <code>CreateSpatialIndexAsync</code> / <code>CreateFullTextIndexAsync</code></td><td><code>Task</code>; take top-level fields or dot-notation paths (e.g. <code>"shipping.city"</code>)</td></tr>
+            <tr><td><code>DropIndex(name)</code></td><td><code>bool</code></td></tr>
+            <tr><td><code>ListIndexes()</code></td><td><code>IReadOnlyList&lt;string&gt;</code></td></tr>
+            <tr><td><code>Watch(capturePayload)</code> / <code>Watch(WatchOptions)</code></td><td><code>IObservable&lt;BsonChangeEvent&gt;</code>: live changes. The default is metadata only (ID and operation); <code>capturePayload: true</code> adds the document</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page { max-width: 900px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-ul { margin: 16px 0; padding-left: 24px; }
-li { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.6; }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.number { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-.info-box { background: rgba(231, 76, 60, 0.05); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; margin: 24px 0; }
-.info-header { font-weight: 600; color: var(--blite-red); margin-bottom: 12px; font-size: 1.1rem; }
-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(231, 76, 60, 0.2); }
-th { color: var(--blite-red); font-weight: 600; }
-td { color: var(--text-secondary); font-size: 0.95rem; }
-</style>
