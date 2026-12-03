@@ -2,11 +2,23 @@
 import { ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
+import { ArrowUpRight, Menu, X } from 'lucide-vue-next'
 import { DEFAULT_TITLE, DEFAULT_DESC } from './router'
 
 const route = useRoute()
 const BASE_URL = 'https://blitedb.com'
 const mobileMenuOpen = ref(false)
+
+const STUDIO_VERSION = '5.4.0'
+const STUDIO_BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${STUDIO_VERSION}`
+const studioDownloads = [
+  { label: 'Windows MSI', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-win-x64.msi` },
+  { label: 'Windows portable', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-win-x64-portable.zip` },
+  { label: 'Linux .deb', url: `${STUDIO_BASE}/blite-studio_${STUDIO_VERSION}_amd64.deb` },
+  { label: 'Linux tar.gz', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-linux-x64.tar.gz` },
+  { label: 'macOS Apple silicon', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-osx-arm64.dmg` },
+  { label: 'macOS Intel', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-osx-x64.dmg` },
+]
 
 watch(() => route.path, () => { mobileMenuOpen.value = false })
 
@@ -39,8 +51,8 @@ useHead(() => {
     <header class="main-header glass-panel">
       <div class="container header-content">
         <router-link to="/" class="logo-link">
-          <img src="/icon.svg" alt="BLite" class="logo-img" />
-          <div class="logo-text">BLite<span class="dot">.</span></div>
+          <img src="/mark.svg" alt="" class="logo-img" width="40" height="13" />
+          <span class="logo-text">BLite</span>
         </router-link>
         <nav class="desktop-nav">
           <router-link to="/">Home</router-link>
@@ -48,10 +60,11 @@ useHead(() => {
           <router-link to="/server">Server</router-link>
           <router-link to="/studio">Studio</router-link>
           <router-link to="/comparisons">Comparisons</router-link>
-          <a href="https://github.com/EntglDb/BLite" target="_blank" class="github-link">GitHub ↗</a>
+          <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener" class="github-link">GitHub <ArrowUpRight :size="14" :stroke-width="1.5" /></a>
         </nav>
-        <button class="hamburger" :class="{ open: mobileMenuOpen }" @click="mobileMenuOpen = !mobileMenuOpen" aria-label="Toggle navigation">
-          <span></span><span></span><span></span>
+        <button class="hamburger" @click="mobileMenuOpen = !mobileMenuOpen" :aria-expanded="mobileMenuOpen" aria-label="Menu">
+          <X v-if="mobileMenuOpen" :size="20" :stroke-width="1.5" />
+          <Menu v-else :size="20" :stroke-width="1.5" />
         </button>
       </div>
     </header>
@@ -63,7 +76,7 @@ useHead(() => {
         <router-link to="/server">Server</router-link>
         <router-link to="/studio">Studio</router-link>
         <router-link to="/comparisons">Comparisons</router-link>
-        <a href="https://github.com/EntglDb/BLite" target="_blank" class="github-link">GitHub ↗</a>
+        <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
     <div v-if="mobileMenuOpen" class="mobile-nav-overlay" @click="mobileMenuOpen = false"></div>
@@ -79,18 +92,22 @@ useHead(() => {
     <footer class="main-footer">
       <div class="container footer-inner">
         <div class="footer-col">
-          <p>© 2026 BLite Project. Open Source (MIT).</p>
-          <p class="tagline">"Sky is Blite, no Clouds today."</p>
+          <span class="logo-text">BLite</span>
+          <p class="tagline">Sky is Blite, no clouds today</p>
+          <p class="footer-meta">MIT licensed · © 2026 BLite Project</p>
         </div>
-        <div class="footer-col footer-downloads">
-          <p class="footer-dl-title">⬇ Download BLite Studio v5.1.0</p>
+        <div class="footer-col">
+          <p class="footer-dl-title">BLite Studio {{ STUDIO_VERSION }}</p>
           <div class="footer-dl-links">
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/BLite.Studio-5.1.0-win-x64.msi">🧻 Windows MSI</a>
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/BLite.Studio-5.1.0-win-x64-portable.zip">🧻 Windows Portable</a>
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/blite-studio_5.1.0_amd64.deb">🐧 Linux .deb</a>
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/BLite.Studio-5.1.0-linux-x64.tar.gz">🐧 Linux tar.gz</a>
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/BLite.Studio-5.1.0-osx-arm64.dmg">🍎 macOS Apple Silicon</a>
-            <a href="https://github.com/EntglDb/BLite/releases/download/studio-v5.1.0/BLite.Studio-5.1.0-osx-x64.dmg">🍎 macOS Intel</a>
+            <a v-for="d in studioDownloads" :key="d.label" :href="d.url">{{ d.label }}</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <p class="footer-dl-title">Project</p>
+          <div class="footer-dl-links">
+            <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.nuget.org/packages/BLite" target="_blank" rel="noopener">NuGet</a>
+            <a href="https://github.com/EntglDb/BLite/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
           </div>
         </div>
       </div>
@@ -111,9 +128,8 @@ useHead(() => {
   width: 100%;
   height: var(--header-height);
   z-index: 100;
-  border-bottom: 1px solid rgba(231, 76, 60, 0.1);
-  backdrop-filter: blur(12px);
-  background: rgba(15, 15, 15, 0.8);
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .header-content {
@@ -126,120 +142,93 @@ useHead(() => {
 .logo-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  transition: opacity 0.2s;
-}
-
-.logo-link:hover {
-  opacity: 0.8;
+  gap: 10px;
 }
 
 .logo-img {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
+  width: 40px;
+  height: 13px;
 }
 
 .logo-text {
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.3rem;
-  letter-spacing: -0.5px;
+  font-weight: 500;
+  font-size: 17px;
   color: var(--text-primary);
 }
 
-.logo-text .dot {
-  color: var(--blite-red);
-}
-
-nav {
+.desktop-nav {
   display: flex;
-  gap: 32px;
+  align-items: center;
+  gap: 28px;
 }
 
-nav a {
-  font-size: 0.95rem;
-  font-weight: 500;
+.desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
   color: var(--text-secondary);
 }
 
-nav a:hover, nav a.router-link-active {
+.desktop-nav a:hover,
+.desktop-nav a.router-link-active {
   color: var(--text-primary);
 }
 
-.github-link {
-  color: var(--blite-red) !important;
-  font-weight: 600 !important;
-}
-
-/* ── Hamburger ──────────────────────────────────────── */
 .hamburger {
   display: none;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 5px;
-  width: 40px;
-  height: 40px;
-  padding: 6px;
+  width: 36px;
+  height: 36px;
   background: transparent;
-  border: none;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--text-primary);
   cursor: pointer;
 }
 
-.hamburger span {
-  display: block;
-  height: 2px;
-  background: var(--text-primary);
-  border-radius: 2px;
-  transition: all 0.25s ease;
-  transform-origin: center;
-}
-
-.hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-.hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-
-/* ── Mobile nav drawer ──────────────────────────────── */
 .mobile-nav {
   display: none;
   position: fixed;
   top: var(--header-height);
   left: 0;
   width: 100%;
-  background: rgba(15, 15, 15, 0.97);
-  border-bottom: 1px solid rgba(231, 76, 60, 0.15);
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--hairline);
   z-index: 99;
-  transform: translateY(-100%);
   opacity: 0;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  backdrop-filter: blur(12px);
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease);
 }
 
 .mobile-nav.open {
-  transform: translateY(0);
   opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .mobile-nav nav {
+  display: flex;
   flex-direction: column;
-  gap: 0;
   padding: 8px 0 16px;
 }
 
 .mobile-nav nav a {
-  display: block;
-  padding: 14px 24px;
-  font-size: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 12px 20px;
+  font-size: 15px;
+  color: var(--text-secondary);
 }
+
+.mobile-nav nav a.router-link-active { color: var(--text-primary); }
 
 .mobile-nav-overlay {
   position: fixed;
   inset: 0;
   top: var(--header-height);
   z-index: 98;
-  background: transparent;
 }
 
 main {
@@ -248,73 +237,58 @@ main {
 }
 
 .main-footer {
-  border-top: 1px solid var(--border-color);
-  padding: 40px 0;
-  margin-top: 80px;
+  border-top: 1px solid var(--hairline);
+  padding: 48px 0 64px;
+  margin-top: 96px;
+  font-size: 14px;
   color: var(--text-muted);
-  font-size: 0.9rem;
 }
 
 .footer-inner {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1.2fr 1.5fr 1fr;
   gap: 40px;
-  flex-wrap: wrap;
 }
 
-.footer-col { display: flex; flex-direction: column; gap: 6px; }
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-.main-footer .tagline {
-  margin-top: 4px;
-  color: var(--blite-red);
-  font-style: italic;
-  font-size: 0.85rem;
+.tagline { color: var(--text-secondary); }
+
+.footer-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .footer-dl-title {
-  font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 8px;
+  font-weight: 500;
 }
 
 .footer-dl-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 24px;
+  row-gap: 6px;
 }
 
-.footer-dl-links a {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  text-decoration: none;
-  transition: color 0.2s;
-}
+.footer-col:last-child .footer-dl-links { grid-template-columns: max-content; }
 
-.footer-dl-links a:hover {
-  color: var(--blite-red);
-}
+.footer-dl-links a:hover { color: var(--text-primary); }
 
-/* ── Responsive ─────────────────────────────────────── */
 @media (max-width: 768px) {
   .desktop-nav { display: none; }
-  .hamburger { display: flex; }
+  .hamburger { display: inline-flex; }
   .mobile-nav { display: block; }
-
-  .footer-inner {
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  .footer-dl-links {
-    flex-direction: column;
-    gap: 8px;
-  }
+  .footer-inner { grid-template-columns: 1fr; gap: 32px; }
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity 200ms var(--ease);
 }
 
 .fade-enter-from,

@@ -1,106 +1,126 @@
 <template>
   <div class="doc-page">
-    <h1>🤖 <span class="title-gradient">Source Generators</span></h1>
-    <p class="lead">Zero-allocation, compile-time BSON mappers with no reflection overhead. Robust handling of nested objects, collections, and ref structs.</p>
+    <h1>Source generators</h1>
+    <p class="lead">At build time BLite generates a BSON mapper for every entity your context uses: Span-based reads and writes, no reflection per document, nested objects and collections included. The same code runs under Native AOT.</p>
 
     <section>
-      <h2>How It Works</h2>
-      <p>BLite uses Roslyn Source Generators to create optimized serialization code at compile-time. This eliminates reflection overhead and enables zero-allocation I/O with correct handling of complex type hierarchies.</p>
-      
+      <h2>How it works</h2>
+      <p>The <code>BLite</code> package includes a Roslyn source generator. It finds every class that derives from <code>DocumentDbContext</code>, whatever its name (since 5.3.0), reads the entities from its collection properties and <code>OnModelCreating</code>, and writes:</p>
+      <ul>
+        <li>a mapper class per entity and per nested type, which serializes with <code>BsonSpanWriter</code> and deserializes with <code>BsonSpanReader</code>;</li>
+        <li>the collection setup of the context, so <code>Users</code>, <code>Orders</code> and the other collection properties are ready after the constructor.</li>
+      </ul>
+      <pre><code><span class="keyword">public partial class</span> <span class="type">AppDbContext</span> : <span class="type">DocumentDbContext</span>
+{
+    <span class="keyword">public</span> <span class="type">DocumentCollection</span>&lt;<span class="type">ObjectId</span>, <span class="type">User</span>&gt; Users { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="keyword">null</span>!;
+
+    <span class="keyword">public</span> <span class="type">AppDbContext</span>(<span class="keyword">string</span> path) : <span class="keyword">base</span>(path) { }
+}</code></pre>
+
       <div class="info-box">
-        <strong>✨ Automatic:</strong> Generators activate automatically when you add the BLite package. No configuration needed!
+        <div class="info-header">Nothing to configure</div>
+        <p>The generator runs as soon as the <code>BLite</code> package is referenced. The context must be <code>partial</code>, so the generator can add the collection setup to it. Contexts and entities declared in the global namespace, for example in a top-level <code>Program.cs</code>, are supported since 5.3.0.</p>
       </div>
     </section>
 
     <section>
-      <h2>Supported Attributes</h2>
-      
-      <h3>Mapping Attributes</h3>
+      <h2>Supported attributes</h2>
+      <p>Attributes are matched by name, so the usual ones from <code>System.ComponentModel.DataAnnotations</code> and <code>System.Text.Json.Serialization</code> work, as do BLite's own <code>[BsonId]</code>, <code>[BsonProperty]</code> and <code>[BsonIgnore]</code>.</p>
+
+      <h3>Mapping attributes</h3>
       <pre><code><span class="keyword">using</span> System.ComponentModel.DataAnnotations;
 <span class="keyword">using</span> System.ComponentModel.DataAnnotations.Schema;
 <span class="keyword">using</span> System.Text.Json.Serialization;
 
-[<span class="type">Table</span>(<span class="string">"users"</span>)]  <span class="comment">// Collection name</span>
+[<span class="type">Table</span>(<span class="string">"users"</span>)]                      <span class="comment">// collection name (default: type name lower-cased + "s")</span>
 <span class="keyword">public class</span> <span class="type">User</span>
 {
-    [<span class="type">Key</span>]  <span class="comment">// Primary key</span>
+    [<span class="type">Key</span>]                                <span class="comment">// primary key, stored as "_id" ([BsonId] also works)</span>
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">Column</span>(<span class="string">"full_name"</span>)]  <span class="comment">// Custom BSON field name</span>
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">JsonPropertyName</span>(<span class="string">"email_address"</span>)]  <span class="comment">// Also supported</span>
-    <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">JsonIgnore</span>]  <span class="comment">// Exclude from BSON</span>
-    <span class="keyword">public string</span> TemporaryData { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+
+    [<span class="type">Column</span>(<span class="string">"full_name"</span>)]                  <span class="comment">// custom BSON field name</span>
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
+    [<span class="type">JsonPropertyName</span>(<span class="string">"email_address"</span>)]   <span class="comment">// also a field name; [BsonProperty] too</span>
+    <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
+    [<span class="type">JsonIgnore</span>]                         <span class="comment">// not stored; [NotMapped] and [BsonIgnore] too</span>
+    <span class="keyword">public string</span>? TemporaryData { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }</code></pre>
 
-      <h3>Validation Attributes</h3>
+      <h3>Validation attributes</h3>
+      <p>The mapper checks <code>[Required]</code>, <code>[MinLength]</code>, <code>[MaxLength]</code>, <code>[StringLength]</code> and <code>[Range]</code> each time it serializes a document, so on every insert and update, and throws <code>ValidationException</code> when one fails. Other DataAnnotations (such as <code>[EmailAddress]</code> or <code>[Url]</code>) are not checked.</p>
       <pre><code><span class="keyword">public class</span> <span class="type">Product</span>
 {
-    [<span class="type">Required</span>]
+    [<span class="type">Required</span>]                            <span class="comment">// strings: not null or empty</span>
     [<span class="type">StringLength</span>(<span class="number">200</span>, MinimumLength = <span class="number">3</span>)]
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
     [<span class="type">Range</span>(<span class="number">0.01</span>, <span class="number">999999.99</span>)]
     <span class="keyword">public decimal</span> Price { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">EmailAddress</span>]
-    <span class="keyword">public string</span> ContactEmail { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">Url</span>]
-    <span class="keyword">public string</span> Website { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+
+    [<span class="type">MaxLength</span>(<span class="number">2000</span>)]
+    <span class="keyword">public string</span>? Description { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }</code></pre>
     </section>
 
     <section>
-      <h2>Generated Code</h2>
-      <p>For each model, BLite generates a mapper class:</p>
-      <pre><code><span class="comment">// Generated automatically</span>
-<span class="keyword">internal class</span> <span class="type">UserMapper</span> : <span class="type">IBsonMapper</span>&lt;<span class="type">User</span>&gt;
+      <h2>Generated code</h2>
+      <p>For each root entity the generator writes a mapper that derives from the base class for its key type (<code>ObjectIdMapperBase</code>, <code>Int32MapperBase</code>, <code>Int64MapperBase</code>, <code>StringMapperBase</code>, <code>GuidMapperBase</code>, or <code>DocumentMapperBase</code> for a converted key). Abridged:</p>
+      <pre><code><span class="comment">// &lt;auto-generated/&gt;, in a "…_Mappers" namespace next to your context</span>
+<span class="keyword">public class</span> <span class="type">MyApp_UserMapper</span> : <span class="type">ObjectIdMapperBase</span>&lt;<span class="type">MyApp.User</span>&gt;
 {
-    <span class="keyword">public void</span> Serialize(<span class="type">User</span> value, <span class="type">Span</span>&lt;<span class="keyword">byte</span>&gt; buffer)
+    <span class="keyword">public override string</span> CollectionName =&gt; <span class="string">"users"</span>;
+
+    <span class="comment">// Every field name Serialize can write, nested types included.</span>
+    <span class="comment">// Registered before the first write, without reflection (Native AOT, 5.3.0).</span>
+    <span class="keyword">public override</span> <span class="type">IEnumerable</span>&lt;<span class="keyword">string</span>&gt; UsedKeys =&gt; __usedKeys;
+
+    <span class="keyword">public override int</span> Serialize(<span class="type">User</span> entity, <span class="type">BsonSpanWriter</span> writer)
     {
-        <span class="comment">// Zero-allocation serialization</span>
+        <span class="comment">// validation checks, then one Write… call per field</span>
     }
-    
-    <span class="keyword">public</span> <span class="type">User</span> Deserialize(<span class="type">ReadOnlySpan</span>&lt;<span class="keyword">byte</span>&gt; buffer)
+
+    <span class="keyword">public override</span> <span class="type">User</span> Deserialize(<span class="type">BsonSpanReader</span> reader)
     {
-        <span class="comment">// Zero-allocation deserialization</span>
+        <span class="comment">// switch on the field name, one Read… call per field</span>
     }
 }</code></pre>
+      <p>Root documents are written with an offset table in the header, so a query can jump to a field without reading the ones before it.</p>
     </section>
 
     <section>
-      <h2>Supported Types</h2>
+      <h2>Supported types</h2>
       <ul>
-        <li><strong>Primitives:</strong> <code>int</code>, <code>long</code>, <code>double</code>, <code>decimal</code>, <code>bool</code>, <code>string</code></li>
-        <li><strong>Temporal Types:</strong> <code>DateTime</code>, <code>DateTimeOffset</code>, <code>TimeSpan</code>, <code>DateOnly</code>, <code>TimeOnly</code></li>
-        <li><strong>Collections:</strong> <code>List&lt;T&gt;</code>, <code>T[]</code>, <code>Dictionary&lt;string, T&gt;</code></li>
-        <li><strong>BLite Types:</strong> <code>ObjectId</code>, <code>BsonDocument</code></li>
-        <li><strong>Nested Objects:</strong> Automatic recursive mapping</li>
-        <li><strong>Enums:</strong> Serialized as their underlying integer type (<code>int</code>, <code>byte</code>, <code>long</code>, etc.); nullable enums and collections of enums (<code>List&lt;TEnum&gt;</code>, <code>TEnum[]</code>) are fully supported</li>
+        <li><strong>Primitives:</strong> <code>int</code>, <code>long</code>, <code>byte</code>, <code>float</code>, <code>double</code>, <code>decimal</code> (stored as Decimal128), <code>bool</code>, <code>string</code>, <code>Guid</code>, <code>byte[]</code></li>
+        <li><strong>Dates and times:</strong> <code>DateTime</code>, <code>DateTimeOffset</code>, <code>TimeSpan</code>, <code>DateOnly</code>, <code>TimeOnly</code></li>
+        <li><strong>Collections:</strong> <code>List&lt;T&gt;</code>, <code>T[]</code>, <code>IEnumerable&lt;T&gt;</code>, <code>ICollection&lt;T&gt;</code>, <code>IList&lt;T&gt;</code>, <code>HashSet&lt;T&gt;</code>, of primitives or of nested objects</li>
+        <li><strong>Dictionaries:</strong> <code>Dictionary&lt;TKey, TValue&gt;</code> with primitive keys and values, stored as an array of alternating keys and values</li>
+        <li><strong>BLite types:</strong> <code>ObjectId</code>; <code>(double, double)</code> tuples as coordinates</li>
+        <li><strong>Nested objects:</strong> mapped recursively, each with its own generated mapper</li>
+        <li><strong>Enums:</strong> stored as their underlying integer type (<code>int</code>, <code>byte</code>, <code>long</code>, …), including nullable enums and collections of enums (<code>List&lt;TEnum&gt;</code>, <code>TEnum[]</code>)</li>
+        <li><strong>Nullable value types</strong> of all of the above</li>
       </ul>
     </section>
 
     <section>
-      <h2>Custom BSON Field Names</h2>
-      <p>BLite follows a lowercase convention by default. Override with attributes:</p>
+      <h2>Custom BSON field names</h2>
+      <p>Field names are stored lower-case. A name set with <code>[BsonProperty]</code>, <code>[JsonPropertyName]</code> or <code>[Column]</code> (checked in that order) is lower-cased too:</p>
       <pre><code><span class="keyword">public class</span> <span class="type">Person</span>
 {
-    <span class="comment">// BSON field: "firstname" (lowercase)</span>
-    <span class="keyword">public string</span> FirstName { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// BSON field: "family_name" (custom)</span>
+    <span class="comment">// BSON field: "firstname"</span>
+    <span class="keyword">public string</span> FirstName { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
+    <span class="comment">// BSON field: "family_name"</span>
     [<span class="type">Column</span>(<span class="string">"family_name"</span>)]
-    <span class="keyword">public string</span> LastName { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+    <span class="keyword">public string</span> LastName { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
 }</code></pre>
+      <p>Two members that end up with the same field name (<code>Name</code> next to <code>[JsonPropertyName("name")] DisplayName</code>) are a build error, <code>BLITE001</code>, that names both. Renamed properties are registered, queried and projected under their stored name (5.3.0).</p>
     </section>
 
     <section>
-      <h2>Base Entity Pattern with Nullable Ids</h2>
-      <p>BLite correctly handles nullable Id properties inherited from generic base classes:</p>
+      <h2>Base entity with a nullable id</h2>
+      <p>An id declared on a generic base class, nullable or not, picks the right mapper base class:</p>
       <pre><code><span class="comment">// Generic base entity</span>
 <span class="keyword">public abstract class</span> <span class="type">BaseEntity</span>&lt;<span class="type">TId</span>, <span class="type">TEntity</span>&gt;
 {
@@ -108,291 +128,232 @@
     <span class="keyword">public virtual</span> <span class="type">TId</span>? Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }
 
-<span class="comment">// Specialized base for string Ids</span>
+<span class="comment">// Specialized base for string ids</span>
 <span class="keyword">public abstract class</span> <span class="type">UuidEntity</span>&lt;<span class="type">TEntity</span>&gt; : <span class="type">BaseEntity</span>&lt;<span class="keyword">string</span>, <span class="type">TEntity</span>&gt;
 {
 }
 
-<span class="comment">// Concrete entity with nullable string Id</span>
+<span class="comment">// Concrete entity with a nullable string id</span>
 <span class="keyword">public class</span> <span class="type">Counter</span> : <span class="type">UuidEntity</span>&lt;<span class="type">Counter</span>&gt;
 {
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
     <span class="keyword">public int</span> Value { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }</code></pre>
       <div class="info-box">
-        <strong>💡 Note:</strong> The generator automatically selects the correct base mapper class (<code>StringMapperBase</code>) even when Id is nullable (<code>string?</code>), ensuring type-safe serialization across inheritance hierarchies.
+        <p>Here the generator picks <code>StringMapperBase</code> although the id is <code>string?</code>. A <code>string</code> key left <code>null</code> on insert gets a ULID, a <code>Guid</code> key left empty gets <code>Guid.NewGuid()</code>.</p>
       </div>
     </section>
 
     <section>
-      <h2>Performance Benefits</h2>
+      <h2>What the generator gives you</h2>
       <ul>
-        <li>✅ <strong>Zero reflection</strong> - All mapping is compile-time</li>
-        <li>✅ <strong>Zero allocation</strong> - Direct <code>Span&lt;byte&gt;</code> operations</li>
-        <li>✅ <strong>Type safety</strong> - Compile errors instead of runtime failures</li>
-        <li>✅ <strong>Automatic validation</strong> - DataAnnotations checked on insert/update</li>
+        <li><strong>No reflection per document</strong>: field reads and writes are generated code.</li>
+        <li><strong>Span-based BSON</strong>: serialization writes straight into a <code>Span&lt;byte&gt;</code> buffer; the serializer alone allocates nothing (see <router-link to="/docs/benchmarks">Benchmarks</router-link>), deserialization allocates the objects it builds.</li>
+        <li><strong>Native AOT</strong>: private setters, private fields and non-public constructors are reached with <code>[UnsafeAccessor]</code> on .NET 8 and later targets; the field-name list is generated. On <code>netstandard2.1</code> the generated code falls back to reflection for non-public members.</li>
+        <li><strong>Compile-time errors</strong>: field-name clashes and duplicate collection names fail the build instead of a write at runtime.</li>
+        <li><strong>Validation</strong>: <code>[Required]</code>, length and range attributes are checked on every write.</li>
       </ul>
     </section>
 
     <section>
-      <h2>Nested Objects & Collections</h2>
-      <p>BLite generators correctly handle deeply nested object graphs, collections, and ref structs:</p>
+      <h2>Nested objects and collections</h2>
+      <p>Nested objects, collections of nested objects and collections of primitives are mapped at any position in the graph. The generator analyses nested types up to 20 levels deep.</p>
       <pre><code><span class="keyword">public class</span> <span class="type">Address</span>
 {
-    <span class="keyword">public string</span> Street { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public string</span> City { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+    <span class="keyword">public string</span> Street { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+    <span class="keyword">public string</span> City { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
     <span class="keyword">public</span> (<span class="keyword">double</span> Lat, <span class="keyword">double</span> Lng) Coordinates { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }
 
 <span class="keyword">public class</span> <span class="type">Order</span>
 {
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">string</span>&gt; Tags { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="keyword">string</span>&gt; Tags { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];
 }
 
 <span class="keyword">public class</span> <span class="type">Customer</span>
 {
     [<span class="type">Key</span>]
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Nested object - automatically mapped</span>
-    <span class="keyword">public</span> <span class="type">Address</span> ShippingAddress { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Collection of nested objects - fully supported</span>
-    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">Order</span>&gt; Orders { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Nested collections</span>
-    <span class="keyword">public</span> <span class="type">Dictionary</span>&lt;<span class="keyword">string</span>, <span class="type">List</span>&lt;<span class="keyword">int</span>&gt;&gt; Metadata { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
+    <span class="comment">// Nested object</span>
+    <span class="keyword">public</span> <span class="type">Address</span> ShippingAddress { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="keyword">new</span>();
+
+    <span class="comment">// Collection of nested objects</span>
+    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">Order</span>&gt; Orders { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];
+
+    <span class="comment">// Dictionary of primitives</span>
+    <span class="keyword">public</span> <span class="type">Dictionary</span>&lt;<span class="keyword">string</span>, <span class="keyword">int</span>&gt; Metadata { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];
 }</code></pre>
 
-      <div class="info-box success">
-        <strong>✨ Recent Improvements (v1.3.0 – v3.7.0):</strong>
+      <div class="note-box">
+        <div class="info-header">Generator changes by version</div>
         <ul>
-          <li>✅ <strong>v3.7.0</strong> — <strong>OLAP aggregation pipeline</strong>: Top-N index-assisted queries (<code>ORDER BY + TAKE</code> without full scan), GroupBy aggregation, Range predicates on numeric fields, and aggregation pipeline performance pass. BLite.Server v0.2.1 compatibility.</li>
-          <li>✅ <strong>v3.7.0</strong> — <strong>BLite.Server public preview</strong>: first preview release of BLite.Server — gRPC + REST network server, Blazor Web Studio, multi-tenancy, API-key auth, TypeScript and Java client SDKs.</li>
-          <li>✅ <strong>v3.6.3</strong> — <strong>Coerced BSON numeric reads</strong>: numeric values stored as one integer type (e.g. <code>int32</code>) are now correctly read back as a wider type (<code>int64</code>, <code>double</code>) without a deserialization error. JSON round-trips preserve the original type.</li>
-          <li>✅ <strong>v3.6.2</strong> — <strong>HNSW vector search correctness</strong>: full correctness pass on the HNSW implementation &mdash; fixes <code>AllocateNode</code> overflow, neighbor link integrity, <code>SelectNeighbors</code> heuristic, random level distribution (<code>mL = 1/ln(M)</code>), and index persistence across close/reopen. 12 new edge-case tests added.</li>
-          <li>✅ <strong>v3.6.0</strong> — <strong>CDC Watch on <code>DynamicCollection</code></strong>: <code>DynamicCollection.Watch()</code> now supported &mdash; real-time change streams available on the schema-less API, not just on typed <code>DocumentCollection&lt;TId, T&gt;</code>.</li>
-          <li>✅ <strong>v3.5.0</strong> — <strong><code>IDocumentCollection&lt;TId, T&gt;</code> abstraction</strong>: typed collections implement a clean interface covering CRUD, LINQ, async, and bulk operations. Sync <code>Update</code>, <code>UpdateBulk</code>, <code>Delete</code>, and <code>DeleteBulk</code> are part of the interface (v3.5.1). Simplifies DI and mocking.</li>
-          <li>✅ <strong>v3.4.0</strong> — <strong>Auto ID fallback for <code>string</code> and <code>Guid</code></strong>: primary keys of type <code>string</code> (CUID-style) and <code>Guid</code> (<code>Guid.NewGuid()</code>) are auto-generated on insert &mdash; no manual ID assignment required. Fixed index navigation for number-based indexes.</li>
-          <li>✅ <strong>v3.3.0</strong> — <strong>Fully-private entity support verified</strong>: entities with a private constructor, all-private setters, and nested value-objects with private setters (<code>FullyPrivateEntity</code>, <code>PrivateAddress</code>, <code>PrivateTag</code>) are round-tripped correctly via Expression-Tree compiled setters and <code>RuntimeHelpers.GetUninitializedObject</code>.</li>
-          <li>✅ <strong>v3.1.1</strong> — <strong>DDD private backing-field collections</strong>: generator correctly reads and writes private backing fields (e.g., <code>_items</code> backing a <code>IReadOnlyList&lt;T&gt;</code> property) for DDD aggregate root patterns.</li>
-          <li>✅ <strong>v3.0.0</strong> — <strong>Nested property indexes</strong>: <code>modelBuilder.Entity&lt;T&gt;().HasIndex(x =&gt; x.Address.City)</code> — index any depth of embedded sub-object via a lambda path. Null intermediates are silently skipped.</li>
-          <li>✅ <strong>v3.0.0</strong> — <strong>Self-referencing schema generation</strong>: the schema generator now detects recursive type cycles and terminates gracefully — no more <code>StackOverflowException</code> for entities that reference themselves (e.g., <code>Manager</code> → <code>Employee</code> → <code>Manager</code>).</li>
-          <li>✅ <strong>v1.7.0</strong> — Nested objects that declare a <code>[Key]</code>-decorated <code>Id</code> property but are NOT registered as a collection are now correctly treated as embedded types: their <code>Id</code> is serialised as <code>"id"</code> (not <code>"_id"</code>) and no root-entity base mapper is generated for them</li>
-          <li>✅ <strong>v1.7.0</strong> — Enum properties can now be declared as secondary indexes (<code>modelBuilder.Entity&lt;T&gt;().HasIndex(x =&gt; x.Status)</code>) — enum values are stored as their underlying integer type in the B-Tree</li>
-          <li>✅ <strong>v1.6.1</strong> — Full enum support in Source Generator: enum properties (<code>int</code>/<code>byte</code>/<code>long</code> underlying types), nullable enums, and collections of enums (<code>List&lt;TEnum&gt;</code>, <code>TEnum[]</code>)</li>
-          <li>✅ <strong>v1.6.0</strong> — <code>RegisterKeys</code> / <code>GetKeyMap</code> exposed publicly on <code>BLiteEngine</code> for external field-name synchronization</li>
-          <li>✅ <strong>v1.5.0</strong> — Projection push-down: <code>.Select(x =&gt; new Dto(x.F1, x.F2))</code> compiles to a single-pass BSON reader — <code>T</code> is never allocated</li>
-          <li>✅ <strong>v1.5.0</strong> — WHERE + SELECT combined push-down evaluated in one BSON pass</li>
-          <li>✅ <strong>v1.5.0</strong> — <code>IBLiteQueryable&lt;T&gt;</code> preserves async LINQ chain across all operators; <code>AsAsyncEnumerable()</code> extension</li>
-          <li>✅ <strong>v1.5.0</strong> — <code>FindAsync(predicate, ct)</code> on <code>DocumentCollection</code></li>
-          <li>✅ <strong>v1.4.0</strong> — Full async read path: <code>FindByIdAsync</code>, <code>FindAllAsync</code>, LINQ async extensions (<code>ToListAsync</code>, <code>CountAsync</code>, <code>AnyAsync</code>, …)</li>
-          <li>✅ <strong>v1.4.0</strong> — <code>BLiteEngine</code> + <code>DynamicCollection</code> for schema-less BSON queries without compile-time types</li>
-          <li>✅ <strong>v1.3.0</strong> — Full temporal type support: <code>DateTimeOffset</code>, <code>TimeSpan</code>, <code>DateOnly</code>, <code>TimeOnly</code></li>
-          <li>✅ <strong>v1.3.0</strong> — Improved nullable property handling in generated deserializers</li>
-          <li>✅ <strong>v1.3.0</strong> — Nullable string Id properties inherited from base classes (<code>BaseEntity&lt;string, T&gt;</code>)</li>
-          <li>✅ Property inheritance from base classes</li>
-          <li>✅ Private and init-only setters via Expression Trees</li>
-          <li>✅ Advanced collection types (IEnumerable&lt;T&gt;, ICollection&lt;T&gt;, HashSet&lt;T&gt;)</li>
-          <li>✅ Nullable value types and collections</li>
-          <li>✅ Circular reference protection for self-referencing entities</li>
-          <li>✅ N-N relationship patterns with ObjectId collections</li>
+          <li><strong>5.3.0</strong>: a <code>DocumentDbContext</code> is found whatever its class name (#300); mappers list their BSON field names, so typed writes work under Native AOT (#278); contexts and entities in the global namespace are supported (#152); clashing field names fail the build with <code>BLITE001</code> (#184).</li>
+          <li><strong>3.3.0</strong>: entities with a private constructor, private setters, and nested value objects with private setters round-trip.</li>
+          <li><strong>3.1.1</strong>: private backing-field collections, such as <code>_items</code> behind an <code>IReadOnlyList&lt;T&gt;</code> property, for DDD aggregates.</li>
+          <li><strong>3.0.0</strong>: schema generation stops at recursive type cycles instead of overflowing the stack.</li>
+          <li><strong>1.7.0</strong>: nested objects with a <code>[Key]</code> id are stored as embedded types (<code>"id"</code>, not <code>"_id"</code>); enum properties can be indexed.</li>
+          <li><strong>1.6.1</strong>: enums, nullable enums and collections of enums.</li>
+          <li><strong>1.3.0</strong>: <code>DateTimeOffset</code>, <code>TimeSpan</code>, <code>DateOnly</code>, <code>TimeOnly</code>; nullable string ids inherited from base classes.</li>
         </ul>
       </div>
     </section>
 
     <section>
-      <h2>✅ Supported Scenarios</h2>
-      <p>The source generator handles a wide range of modern C# patterns, including advanced property configurations and complex relationships:</p>
-      
-      <table class="feature-table">
-        <thead>
-          <tr>
-            <th>Feature</th>
-            <th>Support</th>
-            <th>Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Property Inheritance</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Properties from base classes are automatically included in serialization</td>
-          </tr>
-          <tr>
-            <td><strong>Private Setters</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Properties with <code>private set</code> are correctly deserialized using Expression Trees</td>
-          </tr>
-          <tr>
-            <td><strong>Init-Only Setters</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Properties with <code>init</code> are supported via runtime compilation</td>
-          </tr>
-          <tr>
-            <td><strong>Private Constructors</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Deserialization works even without parameterless public constructor</td>
-          </tr>
-          <tr>
-            <td><strong>Advanced Collections</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td><code>IEnumerable&lt;T&gt;</code>, <code>ICollection&lt;T&gt;</code>, <code>IList&lt;T&gt;</code>, <code>HashSet&lt;T&gt;</code>, and more</td>
-          </tr>
-          <tr>
-            <td><strong>Nullable Value Types</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td><code>ObjectId?</code>, <code>int?</code>, <code>DateTime?</code> are correctly serialized/deserialized</td>
-          </tr>
-          <tr>
-            <td><strong>Nullable Collections</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td><code>List&lt;T&gt;?</code>, <code>string?</code> with proper null handling</td>
-          </tr>
-          <tr>
-            <td><strong>Unlimited Nesting</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Deeply nested object graphs with circular reference protection</td>
-          </tr>
-          <tr>
-            <td><strong>Self-Referencing</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Entities can reference themselves (e.g., <code>Manager</code> property in <code>Employee</code>). Schema generation detects recursive cycles and terminates safely — no <code>StackOverflowException</code> <span style="font-size:0.8em;color:#06b6d4">(v3.0.0)</span></td>
-          </tr>
-          <tr>
-            <td><strong>N-N Relationships</strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Collections of ObjectIds for efficient document referencing</td>
-          </tr>
-          <tr>
-            <td><strong>Nested Object with <code>[Key] Id</code></strong></td>
-            <td><span class="badge success">✅</span></td>
-            <td>Embedded objects that declare a <code>[Key]</code> Id are treated as plain nested types — <code>Id</code> is serialised as <code>"id"</code>, not <code>"_id"</code>. No root-mapper base class is generated <span style="font-size:0.8em;color:#06b6d4">(v1.7.0)</span></td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Supported scenarios</h2>
+      <p>The generator handles these C# patterns:</p>
 
-      <div class="code-example">
-        <h4>Example: Advanced Property Patterns</h4>
-        <pre><code><span class="keyword">public class</span> <span class="type">Person</span>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Feature</th><th>Support</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Property inheritance</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>Properties declared on base classes are serialized</td>
+            </tr>
+            <tr>
+              <td>Private setters</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>Set through <code>[UnsafeAccessor]</code> (.NET 8+) or reflection (<code>netstandard2.1</code>)</td>
+            </tr>
+            <tr>
+              <td>Init-only setters</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>Same mechanism as private setters</td>
+            </tr>
+            <tr>
+              <td>Non-public constructors</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>The generator uses a parameterless constructor, or one whose parameters all match property names, of any visibility</td>
+            </tr>
+            <tr>
+              <td>Collection interfaces</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td><code>IEnumerable&lt;T&gt;</code>, <code>ICollection&lt;T&gt;</code>, <code>IList&lt;T&gt;</code>, <code>HashSet&lt;T&gt;</code> and more</td>
+            </tr>
+            <tr>
+              <td>Nullable value types</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td><code>ObjectId?</code>, <code>int?</code>, <code>DateTime?</code> are written and read with their nulls</td>
+            </tr>
+            <tr>
+              <td>Nullable collections</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td><code>List&lt;T&gt;?</code>, <code>string?</code> with null handling</td>
+            </tr>
+            <tr>
+              <td>Deep nesting</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>Nested types up to 20 levels deep</td>
+            </tr>
+            <tr>
+              <td>Self-referencing types</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>An entity can reference its own type (a <code>Manager</code> in an <code>Employee</code>); schema generation stops at the cycle (3.0.0)</td>
+            </tr>
+            <tr>
+              <td>N-N relationships</td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>Collections of <code>ObjectId</code> referencing other documents</td>
+            </tr>
+            <tr>
+              <td>Nested object with <code>[Key] Id</code></td>
+              <td><span class="badge-good">Yes</span></td>
+              <td>An embedded object that declares a <code>[Key]</code> id is a plain nested type: its <code>Id</code> is stored as <code>"id"</code>, not <code>"_id"</code> (1.7.0)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Example: property patterns</h4>
+      <pre><code><span class="keyword">public class</span> <span class="type">Person</span>
 {
-    <span class="comment">// Property inheritance - inherited properties are included</span>
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Private setter - Expression Trees used for deserialization</span>
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">private set</span>; }
-    
-    <span class="comment">// Init-only setter - Runtime compilation for setting</span>
-    <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">init</span>; }
-    
-    <span class="comment">// Nullable value type - Proper null handling</span>
+
+    <span class="comment">// Private setter</span>
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">private set</span>; } = <span class="string">""</span>;
+
+    <span class="comment">// Init-only setter</span>
+    <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">init</span>; } = <span class="string">""</span>;
+
+    <span class="comment">// Nullable value type</span>
     <span class="keyword">public</span> <span class="type">DateTime</span>? BirthDate { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Advanced collection - ICollection&lt;T&gt; recognized</span>
-    <span class="keyword">public</span> <span class="type">ICollection</span>&lt;<span class="keyword">string</span>&gt; Tags { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    <span class="comment">// Self-referencing - Circular reference protection</span>
+
+    <span class="comment">// Collection interface</span>
+    <span class="keyword">public</span> <span class="type">ICollection</span>&lt;<span class="keyword">string</span>&gt; Tags { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];
+
+    <span class="comment">// Reference to another document of the same type</span>
     <span class="keyword">public</span> <span class="type">ObjectId</span>? ManagerId { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }</code></pre>
-      </div>
     </section>
 
     <section>
-      <h2>⚠️ Limitations & Design Choices</h2>
-      <p>Some scenarios are handled differently or intentionally excluded:</p>
-      
-      <table class="feature-table">
-        <thead>
-          <tr>
-            <th>Scenario</th>
-            <th>Status</th>
-            <th>Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Computed Properties</strong></td>
-            <td><span class="badge warning">⚠️ Excluded</span></td>
-            <td>Getter-only properties without backing fields are intentionally skipped (e.g., <code>FullName => $"{First} {Last}"</code>)</td>
-          </tr>
-          <tr>
-            <td><strong>Constructor Logic</strong></td>
-            <td><span class="badge warning">⚠️ Bypassed</span></td>
-            <td>Deserialization uses <code>FormatterServices.GetUninitializedObject()</code> to avoid constructor execution</td>
-          </tr>
-          <tr>
-            <td><strong>Constructor Validation</strong></td>
-            <td><span class="badge warning">⚠️ Not Executed</span></td>
-            <td>Validation logic in constructors won't run during deserialization - use Data Annotations instead</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Limitations and design choices</h2>
+      <p>Some members and patterns are handled differently or left out on purpose:</p>
 
-      <div class="info-box">
-        <strong>💡 Best Practice:</strong> For relationships between entities, prefer <strong>referencing</strong> (storing ObjectIds) over <strong>embedding</strong> (full nested objects) to avoid data duplication and maintain consistency.
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Scenario</th><th>Status</th><th>Reason</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Computed properties</td>
+              <td><span class="badge-slow">Skipped</span></td>
+              <td>Getter-only properties without a backing field (<code>FullName =&gt; $"{First} {Last}"</code>) are not stored. A getter backed by a private <code>_fullName</code> field is stored through that field.</td>
+            </tr>
+            <tr>
+              <td>No usable constructor</td>
+              <td><span class="badge-slow">Fallback</span></td>
+              <td>When no constructor is parameterless or matches the properties by name, the object is created with <code>RuntimeHelpers.GetUninitializedObject</code>: no constructor and no field initializers run.</td>
+            </tr>
+            <tr>
+              <td>Constructor validation</td>
+              <td><span class="badge-slow">Partial</span></td>
+              <td>A selected constructor runs with the stored values, so its checks run; in the fallback above they do not. Use the validation attributes for rules that must hold on every write.</td>
+            </tr>
+            <tr>
+              <td>Dictionaries of objects</td>
+              <td><span class="badge-bad">No</span></td>
+              <td>Dictionary keys and values must be primitive types; other entries are skipped</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="code-example">
-        <h4>Example: Referencing vs Embedding</h4>
-        <pre><code><span class="comment">// ✅ GOOD: Reference pattern (recommended)</span>
+      <div class="tip-box">
+        <div class="tip-header">Reference rather than embed</div>
+        <p>For relationships between entities, store the other document's <code>ObjectId</code> rather than a full copy of it, to avoid duplicated data that drifts out of sync.</p>
+      </div>
+
+      <h4>Example: referencing vs embedding</h4>
+      <pre><code><span class="comment">// Reference pattern (recommended)</span>
 <span class="keyword">public class</span> <span class="type">Category</span>
 {
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; ProductIds { <span class="keyword">get</span>; <span class="keyword">set</span>; }  <span class="comment">// N-N via IDs</span>
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; ProductIds { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];   <span class="comment">// N-N through ids</span>
 }
 
 <span class="keyword">public class</span> <span class="type">Product</span>
 {
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; CategoryIds { <span class="keyword">get</span>; <span class="keyword">set</span>; }  <span class="comment">// N-N via IDs</span>
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; CategoryIds { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];  <span class="comment">// N-N through ids</span>
 }
 
-<span class="comment">// ⚠️ AVOID: Embedding full objects (data duplication)</span>
-<span class="keyword">public class</span> <span class="type">BadCategory</span>
+<span class="comment">// Avoid: embedding full objects duplicates the product data</span>
+<span class="keyword">public class</span> <span class="type">EmbeddingCategory</span>
 {
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">Product</span>&gt; Products { <span class="keyword">get</span>; <span class="keyword">set</span>; }  <span class="comment">// Duplicates product data!</span>
+    <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">Product</span>&gt; Products { <span class="keyword">get</span>; <span class="keyword">set</span>; } = [];
 }</code></pre>
-      </div>
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page { max-width: 800px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-h4 { font-size: 1.1rem; font-weight: 600; margin: 16px 0 8px; color: var(--text-primary); }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-ul { margin: 16px 0; padding-left: 24px; }
-li { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.6; }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.number { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-.info-box { padding: 16px 20px; border-radius: 8px; margin: 24px 0; border-left: 4px solid #06b6d4; background: rgba(6, 182, 212, 0.05); }
-.info-box.success { border-left-color: #10b981; background: rgba(16, 185, 129, 0.05); }
-.info-box ul { margin-top: 12px; }
-.info-box li { color: var(--text-secondary); font-size: 0.95rem; }
-.feature-table { width: 100%; border-collapse: collapse; margin: 24px 0; }
-.feature-table th { background: rgba(231, 76, 60, 0.1); padding: 12px; text-align: left; font-weight: 600; border-bottom: 2px solid rgba(231, 76, 60, 0.3); }
-.feature-table td { padding: 12px; border-bottom: 1px solid rgba(231, 76, 60, 0.1); }
-.feature-table td code { font-size: 0.85rem; }
-.badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
-.badge.success { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-.badge.warning { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
-.code-example { margin: 24px 0; }
-.code-example h4 { margin-bottom: 8px; }
-</style>

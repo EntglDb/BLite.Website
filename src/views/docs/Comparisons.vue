@@ -1,262 +1,107 @@
 <template>
-  <div class="comparisons-page">
-    <div class="container">
-    <h1>⚖️ <span class="title-gradient">Comparisons & Positioning</span></h1>
-    <p class="lead">How BLite compares to LiteDB, SQLite, CouchbaseLite, and DuckDB — and why the fastest path to your data is eliminating the hidden overhead of intermediate representations.</p>
+  <div class="doc-page comparisons-page">
+    <h1>Comparisons</h1>
+    <p class="lead">How BLite 5.4 compares with LiteDB, SQLite, Couchbase Lite and DuckDB as embedded storage for .NET: data model, features, measured performance, and when each one is the better choice.</p>
 
     <section>
-      <h2>The Embedded Database Landscape</h2>
-      <p>The .NET ecosystem offers several embedded storage options, each making different trade-offs between performance, flexibility, and developer experience. BLite was built around a specific insight that none of the existing solutions address: the dominant overhead is rarely raw I/O — it's the hidden cost of <strong>materializing data through intermediate representations</strong> before it reaches your C# types.</p>
+      <h2>The embedded options</h2>
+      <p>Each of these engines runs inside your process and stores data in local files, but they make different trade-offs. LiteDB and BLite are document stores written in C#. SQLite and DuckDB are native SQL engines, one built for transactions and one for analytics. Couchbase Lite is a document store with a native core and a sync story built around Couchbase servers.</p>
+      <p>BLite's starting point is the cost between the bytes on disk and your C# objects: generated mappers read BSON straight into your types instead of going through an intermediate document.</p>
     </section>
 
     <section>
-      <h2>Feature Comparison</h2>
-      <p>Stacked against the embedded database engines we benchmark, plus Realm .NET as a notable mobile alternative.</p>
-      <div class="table-scroll">
-        <table>
+      <h2>Feature comparison</h2>
+      <p>BLite values come from the 5.4.0 source and README. Values for the other engines are limited to documented features; a dash means the point is not covered here, so check that project's documentation.</p>
+      <div class="table-wrap">
+        <table class="matrix">
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="highlight-col">BLite</th>
-              <th>LiteDB</th>
-              <th>SQLite + EF Core</th>
-              <th>CouchbaseLite</th>
+              <th class="is-blite">BLite 5.4</th>
+              <th>LiteDB 5</th>
+              <th>SQLite</th>
+              <th>Couchbase Lite</th>
               <th>DuckDB</th>
-              <th>Realm .NET</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Data Model</td>
-              <td class="highlight-col"><strong>Document (BSON)</strong></td>
-              <td>Document (BSON)</td>
-              <td>Relational</td>
-              <td>Document (JSON)</td>
-              <td>Relational / Columnar</td>
-              <td>Object</td>
-            </tr>
-            <tr>
-              <td>NativeAOT / Trimming</td>
-              <td class="highlight-col"><span class="badge-good">✅ Full</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-mid">⚠️ Partial</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-            </tr>
-            <tr>
-              <td>Reflection-Free</td>
-              <td class="highlight-col"><span class="badge-good">✅ Zero</span></td>
-              <td><span class="badge-bad">❌ Heavy</span></td>
-              <td><span class="badge-bad">❌ Heavy</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-            </tr>
-            <tr>
-              <td>Source Generators</td>
-              <td class="highlight-col"><span class="badge-good">✅ Roslyn</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Fody weaver</td>
-            </tr>
-            <tr>
-              <td>Dependencies</td>
-              <td class="highlight-col"><span class="badge-good">0</span></td>
-              <td>0</td>
-              <td>Many (EF Core)</td>
-              <td>Native (LiteCore)</td>
-              <td>Native (DuckDB)</td>
-              <td>Native (C++)</td>
-            </tr>
-            <tr>
-              <td>Native Code</td>
-              <td class="highlight-col"><span class="badge-good">None (pure C#)</span></td>
-              <td>None</td>
-              <td>SQLite native lib</td>
-              <td>C++ LiteCore</td>
-              <td>C++ DuckDB</td>
-              <td>C++ core</td>
-            </tr>
-            <tr>
-              <td>Spatial Indexing</td>
-              <td class="highlight-col"><span class="badge-good">✅ R-Tree</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Extension</td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Extension</td>
-              <td><span class="badge-bad">❌</span></td>
-            </tr>
-            <tr>
-              <td>Change Data Capture</td>
-              <td class="highlight-col"><span class="badge-good">✅ Built-in</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Notifications</td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Notifications</td>
-            </tr>
-            <tr>
-              <td>ACID Transactions</td>
-              <td class="highlight-col"><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-            </tr>
-            <tr>
-              <td>Async API</td>
-              <td class="highlight-col"><span class="badge-good">✅ Full</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-mid">⚠️ Partial</span></td>
-              <td><span class="badge-good">✅</span></td>
-              <td><span class="badge-good">✅</span></td>
-            </tr>
-            <tr>
-              <td>P2P / Distributed</td>
-              <td class="highlight-col"><span class="badge-good">✅ via EntglDb</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Sync Gateway</td>
-              <td><span class="badge-bad">❌</span></td>
-              <td>Atlas Sync</td>
-            </tr>
-            <tr>
-              <td>Primary Use Case</td>
-              <td class="highlight-col">Any .NET</td>
-              <td>.NET Framework/Core</td>
-              <td>Any .NET</td>
-              <td>iOS, Android, .NET</td>
-              <td>.NET (analytics / OLAP)</td>
-              <td>iOS, Android, .NET</td>
-            </tr>
-            <tr>
-              <td>License</td>
-              <td class="highlight-col">MIT</td>
-              <td>MIT</td>
-              <td>Mixed</td>
-              <td>Apache 2.0</td>
-              <td>MIT</td>
-              <td>Apache 2.0</td>
+            <tr v-for="row in features" :key="row.feature">
+              <td class="feature">{{ row.feature }}</td>
+              <td class="is-blite">{{ row.blite }}</td>
+              <td>{{ row.litedb }}</td>
+              <td>{{ row.sqlite }}</td>
+              <td>{{ row.couchbase }}</td>
+              <td>{{ row.duckdb }}</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p>SQLite here means the SQLite library through <code>Microsoft.Data.Sqlite</code>, optionally with EF Core. Realm .NET is no longer listed: MongoDB deprecated the Atlas Device SDKs, Realm included, in 2024.</p>
     </section>
 
     <section>
-      <h2>⚡ The Hidden Cost of Data Materialization</h2>
-      <p>BLite was designed from first principles to eliminate the <strong>hidden friction</strong> that slows every other embedded database: the <em>materialization pipeline</em> — the chain of intermediate transformations between raw storage bytes and the typed C# object your application actually uses.</p>
+      <h2>Where read time goes</h2>
+      <p>Between the bytes on disk and the object your code uses, most engines build an intermediate representation and then map it to your type. LiteDB deserializes into a <code>BsonDocument</code> and maps it with a reflection-based <code>BsonMapper</code>; SQLite returns rows that EF Core, Dapper or your own code copy into objects.</p>
 
-      <h3>The Traditional Pipeline</h3>
-      <p>Every conventional embedded database — LiteDB with its <code>BsonDocument</code> mapper, CouchbaseLite bridging through its C++ LiteCore, SQLite deserializing rows and mapping through Dapper or EF Core — routes your data through multiple intermediate representations before it reaches your code:</p>
-      <div class="pipeline">
-        <div class="pipe-step">
-          <div class="pipe-num">1</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Interpret Query</div>
-            <div class="pipe-sub">Parse expression tree or SQL string; reflect over type metadata to build an execution plan</div>
-          </div>
-        </div>
-        <div class="pipe-connector">↓</div>
-        <div class="pipe-step">
-          <div class="pipe-num">2</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Apply &amp; Filter</div>
-            <div class="pipe-sub">Traverse index or scan pages; evaluate predicates against stored data</div>
-          </div>
-        </div>
-        <div class="pipe-connector">↓</div>
-        <div class="pipe-step">
-          <div class="pipe-num">3</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Read Raw Bytes</div>
-            <div class="pipe-sub">Load BSON payload, SQLite row, or JSON string from disk</div>
-          </div>
-        </div>
-        <div class="pipe-connector pipe-connector-costly">↓</div>
-        <div class="pipe-step pipe-costly">
-          <div class="pipe-num">4</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Intermediate Format <span class="pipe-tag">overhead</span></div>
-            <div class="pipe-sub">Deserialize into a temporary <code>BsonDocument</code>, <code>IDataReader</code>, or JSON string — an untyped copy of your data never needed by the caller</div>
-          </div>
-        </div>
-        <div class="pipe-connector pipe-connector-costly">↓</div>
-        <div class="pipe-step pipe-costly">
-          <div class="pipe-num">5</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Object Mapping <span class="pipe-tag">overhead</span></div>
-            <div class="pipe-sub">Reflect over type fields; copy values one by one into your <code>CustomerOrder</code> — then discard every intermediate object</div>
-          </div>
-        </div>
-      </div>
-      <p>Steps 4 and 5 are pure overhead — temporary allocations that exist only to bridge the gap between what the database returns and what your application needs. LiteDB produces ~48 KB of intermediate data just to return a single 7 KB document.</p>
+      <h3>With an intermediate document</h3>
+      <ol class="pipeline">
+        <li><span class="offset">01</span><div><strong>Plan the query</strong><p>Parse the expression or SQL and choose an index or a scan.</p></div></li>
+        <li><span class="offset">02</span><div><strong>Read the bytes</strong><p>Load the BSON payload, row or JSON from the page cache or disk.</p></div></li>
+        <li class="extra"><span class="offset">03</span><div><strong>Build an intermediate document</strong><p>Deserialize into a <code>BsonDocument</code>, a data reader row or a JSON value.</p></div></li>
+        <li class="extra"><span class="offset">04</span><div><strong>Map to your type</strong><p>Copy each value into the target object, then discard the intermediate one.</p></div></li>
+      </ol>
 
-      <h3>BLite: Direct Serialization</h3>
-      <p>BLite source generators emit a <code>BsonWriter&lt;T&gt;</code> and <code>BsonReader&lt;T&gt;</code> for each of your types at compile time. They know the exact field layout of <code>CustomerOrder</code> before the first line of code runs — no intermediate <code>BsonDocument</code>, no runtime reflection, no temporary copies:</p>
-      <div class="pipeline pipeline-blite">
-        <div class="pipe-step">
-          <div class="pipe-num">1</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Resolve Index</div>
-            <div class="pipe-sub">O(1) B-Tree or R-Tree lookup — no query string parsing</div>
-          </div>
-        </div>
-        <div class="pipe-connector">↓</div>
-        <div class="pipe-step">
-          <div class="pipe-num">2</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Read Raw Bytes</div>
-            <div class="pipe-sub">Load BSON payload from page cache</div>
-          </div>
-        </div>
-        <div class="pipe-connector">↓</div>
-        <div class="pipe-step pipe-blite">
-          <div class="pipe-num">3</div>
-          <div class="pipe-body">
-            <div class="pipe-label">Direct Deserialization <span class="pipe-tag pipe-tag-good">source-generated</span></div>
-            <div class="pipe-sub">Generated <code>BsonReader&lt;CustomerOrder&gt;</code> writes bytes directly into your typed object — zero reflection, zero intermediate allocation, zero wasted copies</div>
-          </div>
-        </div>
-      </div>
-      <p>The same principle applies on write: <code>BsonWriter&lt;CustomerOrder&gt;</code> serializes your object straight to BSON bytes — without ever building a <code>Dictionary</code> or <code>BsonDocument</code> first. This is why BLite's <code>FindById</code> allocates <strong>7 KB</strong> vs. <strong>48 KB</strong> for LiteDB: the intermediate document that every other engine creates is simply never produced.</p>
+      <h3>With BLite's generated mappers</h3>
+      <ol class="pipeline">
+        <li><span class="offset">01</span><div><strong>Resolve the index</strong><p>B-Tree lookup for keys and ranges, R-Tree for spatial queries, HNSW for vectors.</p></div></li>
+        <li><span class="offset">02</span><div><strong>Read the bytes</strong><p>Load the BSON payload from the page cache.</p></div></li>
+        <li><span class="offset">03</span><div><strong>Deserialize into your type</strong><p>The mapper the source generator wrote for <code>CustomerOrder</code> reads the BSON fields straight into the object.</p></div></li>
+      </ol>
+      <p>Writes work the same way in reverse: the generated mapper serializes the object straight to BSON. In the benchmark below, a <code>FindById</code> allocates 7.16 KB in BLite and 47.8 KB in LiteDB.</p>
+      <p>Mapping is generated at compile time, but not everything is reflection-free: the LINQ provider compiles expression trees at run time, so <code>AsQueryable</code>, <code>FindAsync</code> and some index-creation APIs are annotated as requiring dynamic code. For NativeAOT, use <code>FindByIdAsync</code>, <code>FindAllAsync</code>, <code>ScanAsync</code> and <code>QueryIndexAsync</code>; <code>AOT_LIMITATIONS.md</code> in the repository lists the details.</p>
     </section>
 
     <section>
-      <h2>Performance at a Glance</h2>
-      <p>Measured on a realistic e-commerce <code>CustomerOrder</code> document (~1–2 KB). Environment: Windows 11, i7-13800H, .NET 10.0.4, BDN v0.15.8 — March 17, 2026.</p>
+      <h2>Performance</h2>
+      <p>From <router-link to="/docs/benchmarks">BENCHMARKS.md</router-link>, last updated March 17, 2026: an e-commerce <code>CustomerOrder</code> document of 1 to 2 KB, Windows 11, Intel Core i7-13800H, .NET 10.0.4, BenchmarkDotNet. Ratios are BenchmarkDotNet's, relative to BLite.</p>
+      <div class="note-box">
+        <p>These numbers predate 5.4.0 and were not re-run for it. The 5.4.0 changelog notes that single inserts into typed collections are about 20% slower because of write-write conflict tracking, and that the default WAL sync mode costs some write throughput.</p>
+      </div>
 
       <h3>Insert</h3>
-      <div class="table-scroll">
-        <table>
+      <div class="table-wrap">
+        <table class="matrix">
           <thead>
-            <tr><th>Operation</th><th class="highlight-col">BLite</th><th>LiteDB 5.0.21</th><th>SQLite+JSON</th><th>CouchbaseLite 4.0.3</th><th>DuckDB 1.3.0</th></tr>
+            <tr><th>Operation</th><th class="is-blite">BLite</th><th>LiteDB 5.0.21</th><th>SQLite + JSON</th><th>Couchbase Lite 4.0.3</th><th>DuckDB 1.3.0</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Single Insert (latency)</td>
-              <td class="highlight-col"><strong>164.6 μs</strong></td>
-              <td>826.9 μs <span class="badge-bad">5.1x slower</span></td>
-              <td>7,380.1 μs <span class="badge-bad">44.8x slower</span></td>
-              <td>466.6 μs <span class="badge-bad">2.8x slower</span></td>
-              <td>28,218 μs <span class="badge-bad">172x slower</span></td>
+              <td class="feature">Single insert, mean</td>
+              <td class="is-blite">164.6 μs</td>
+              <td>826.9 μs <span class="ratio">5.06×</span></td>
+              <td>7,380.1 μs <span class="ratio">45.15×</span></td>
+              <td>466.6 μs <span class="ratio">2.85×</span></td>
+              <td>28,218.2 μs <span class="ratio">172.64×</span></td>
             </tr>
             <tr>
-              <td>Batch 1000 (latency)</td>
-              <td class="highlight-col"><strong>14,086 μs</strong></td>
-              <td>27,047 μs <span class="badge-bad">1.9x slower</span></td>
-              <td>25,008 μs <span class="badge-bad">1.8x slower</span></td>
-              <td>91,217 μs <span class="badge-bad">6.5x slower</span></td>
-              <td>361,785 μs <span class="badge-bad">25.7x slower</span></td>
+              <td class="feature">Single insert, allocated</td>
+              <td class="is-blite">215.79 KB</td>
+              <td>57.4 KB</td>
+              <td>27.36 KB †</td>
+              <td>61.57 KB</td>
+              <td>27.84 KB †</td>
             </tr>
             <tr>
-              <td>Batch 1000 (allocated)</td>
-              <td class="highlight-col"><strong>31,312 KB</strong></td>
+              <td class="feature">1,000 inserts in one transaction, mean</td>
+              <td class="is-blite">14,086 μs</td>
+              <td>27,047 μs <span class="ratio">1.93×</span></td>
+              <td>25,008 μs <span class="ratio">1.78×</span></td>
+              <td>91,217 μs <span class="ratio">6.51×</span></td>
+              <td>361,785 μs <span class="ratio">25.80×</span></td>
+            </tr>
+            <tr>
+              <td class="feature">1,000 inserts, allocated</td>
+              <td class="is-blite">31,312 KB</td>
               <td>32,993 KB</td>
               <td>6,296 KB †</td>
               <td>32,548 KB</td>
@@ -267,40 +112,40 @@
       </div>
 
       <h3>Read</h3>
-      <div class="table-scroll">
-        <table>
+      <div class="table-wrap">
+        <table class="matrix">
           <thead>
-            <tr><th>Operation</th><th class="highlight-col">BLite</th><th>LiteDB 5.0.21</th><th>SQLite+JSON</th><th>CouchbaseLite 4.0.3</th><th>DuckDB 1.3.0</th></tr>
+            <tr><th>Operation</th><th class="is-blite">BLite</th><th>LiteDB 5.0.21</th><th>SQLite + JSON</th><th>Couchbase Lite 4.0.3</th><th>DuckDB 1.3.0</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>FindById (latency)</td>
-              <td class="highlight-col"><strong>3.980 μs</strong></td>
-              <td>22.257 μs <span class="badge-bad">5.6x slower</span></td>
-              <td>38.249 μs <span class="badge-bad">9.6x slower</span></td>
-              <td>23.374 μs <span class="badge-bad">5.9x slower</span></td>
-              <td>11,296 μs <span class="badge-bad">2,843x slower</span></td>
+              <td class="feature">FindById, mean</td>
+              <td class="is-blite">3.980 μs</td>
+              <td>22.257 μs <span class="ratio">5.60×</span></td>
+              <td>38.249 μs <span class="ratio">9.63×</span></td>
+              <td>23.374 μs <span class="ratio">5.88×</span></td>
+              <td>11,296 μs <span class="ratio">2,843×</span></td>
             </tr>
             <tr>
-              <td>FindById (allocated)</td>
-              <td class="highlight-col"><strong>7.16 KB</strong></td>
+              <td class="feature">FindById, allocated</td>
+              <td class="is-blite">7.16 KB</td>
               <td>47.8 KB</td>
               <td>9.34 KB</td>
               <td>9.77 KB</td>
               <td>12.59 KB</td>
             </tr>
             <tr>
-              <td>Scan 1000 docs (latency)</td>
-              <td class="highlight-col"><strong>2,502 μs</strong></td>
-              <td>8,455 μs <span class="badge-bad">3.4x slower</span></td>
-              <td>8,046 μs <span class="badge-bad">3.2x slower</span></td>
-              <td>10,463 μs <span class="badge-bad">4.2x slower</span></td>
-              <td>28,986 μs <span class="badge-bad">11.6x slower</span></td>
+              <td class="feature">Filter <code>Status = "shipped"</code> (about 250 of 1,000), mean</td>
+              <td class="is-blite">2,502 μs</td>
+              <td>8,455 μs <span class="ratio">3.38×</span></td>
+              <td>8,046 μs <span class="ratio">3.22×</span></td>
+              <td>10,463 μs <span class="ratio">4.19×</span></td>
+              <td>28,986 μs <span class="ratio">11.60×</span></td>
             </tr>
             <tr>
-              <td>Scan 1000 docs (allocated)</td>
-              <td class="highlight-col"><strong>5,091 KB</strong></td>
-              <td>17,296 KB <span class="badge-bad">3.4x more</span></td>
+              <td class="feature">Filter, allocated</td>
+              <td class="is-blite">5,091 KB</td>
+              <td>17,296 KB</td>
               <td>7,804 KB</td>
               <td>2,221 KB</td>
               <td>1,956 KB</td>
@@ -308,312 +153,447 @@
           </tbody>
         </table>
       </div>
-
-      <p style="font-size:0.85rem; color: var(--text-muted);">† SQLite and DuckDB report minimal managed allocations — native C library memory is excluded from BenchmarkDotNet measurement. BLite is 100% managed; all allocations are captured. Full details: <router-link to="/docs/benchmarks">Benchmarks page</router-link>.</p>
+      <p>† SQLite and DuckDB do most of their work in native libraries, whose memory BenchmarkDotNet does not count. BLite is managed code, so all of its allocations are measured. On aggregates, SQLite's native <code>SUM</code>/<code>AVG</code>/<code>COUNT</code> runs about 21× faster than BLite's; the <router-link to="/docs/benchmarks">benchmarks page</router-link> has those results too.</p>
     </section>
 
     <section>
-      <h2>What Makes BLite Unique</h2>
-      <div class="highlights">
-        <div class="highlight">
-          <div class="highlight-value">0</div>
-          <div class="highlight-label">Reflection Calls</div>
-        </div>
-        <div class="highlight">
-          <div class="highlight-value">0</div>
-          <div class="highlight-label">Dependencies</div>
-        </div>
-        <div class="highlight">
-          <div class="highlight-value">0</div>
-          <div class="highlight-label">Native Binaries</div>
-        </div>
-        <div class="highlight">
-          <div class="highlight-value">100%</div>
-          <div class="highlight-label">AOT Compatible</div>
-        </div>
-      </div>
-      <p>BLite is the only embedded document database for .NET that combines <strong>source-generated mappers</strong>, <strong>zero reflection</strong>, and <strong>full NativeAOT support</strong> in a pure managed library with zero external dependencies.</p>
-      <p>This means:</p>
+      <h2>Design choices</h2>
       <ul>
-        <li><strong>Instant startup</strong> — no runtime type scanning or mapper initialization.</li>
-        <li><strong>Trimmer-safe</strong> — publish tiny self-contained binaries without worrying about reflection metadata.</li>
-        <li><strong>Cross-platform without friction</strong> — no native interop, no platform-specific builds.</li>
-        <li><strong>Compile-time safety</strong> — mapping errors surface at build time, not at runtime.</li>
+        <li><strong>Generated mappers.</strong> A Roslyn source generator writes the BSON reader and writer for each entity, so mapping errors show up at build time and nothing scans types at startup.</li>
+        <li><strong>Managed code only.</strong> No native binaries to ship per platform. On <code>net10.0</code> and <code>net11.0</code> the only third-party package is <code>Ulid</code>; <code>netstandard2.1</code> adds <code>System.Text.Json</code> and <code>System.Threading.Channels</code>.</li>
+        <li><strong>Async-only CRUD.</strong> Since 4.0, collection reads and writes are <code>*Async</code> methods only.</li>
+        <li><strong>Conflict-checked transactions.</strong> Since 5.4, two transactions that change the same page cannot both commit: the second <code>CommitAsync</code> throws <code>BLiteTransactionConflictException</code>.</li>
+        <li><strong>Chosen durability.</strong> <code>WalSyncMode.Normal</code> survives a process crash; <code>WalSyncMode.EveryCommit</code> also survives power loss, at a higher commit latency.</li>
+        <li><strong>Targets.</strong> <code>net10.0</code>, <code>net11.0</code> and <code>netstandard2.1</code>.</li>
       </ul>
     </section>
 
     <section>
-      <h2>🌐 A Cosmos DB for Embedded Applications</h2>
-      <p>Azure Cosmos DB popularized the idea of a globally distributed, multi-model document database. BLite brings the same <strong>document-oriented philosophy</strong> to the embedded world:</p>
-      <div class="table-scroll">
-        <table>
+      <h2>Coming from Cosmos DB</h2>
+      <p>If you know Azure Cosmos DB, BLite uses the same document-oriented model, in-process and on one machine:</p>
+      <div class="table-wrap">
+        <table class="matrix">
           <thead>
             <tr>
               <th>Concept</th>
               <th>Azure Cosmos DB</th>
-              <th class="highlight-col">BLite</th>
+              <th class="is-blite">BLite</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Data Format</td>
-              <td>JSON / BSON</td>
-              <td class="highlight-col">BSON</td>
-            </tr>
-            <tr>
-              <td>Data Model</td>
-              <td>Document-oriented</td>
-              <td class="highlight-col">Document-oriented</td>
-            </tr>
-            <tr>
-              <td>Partitioning</td>
-              <td>Partition keys</td>
-              <td class="highlight-col">Collections</td>
-            </tr>
-            <tr>
-              <td>Schema</td>
-              <td>Schema-free</td>
-              <td class="highlight-col">Schema-free</td>
-            </tr>
-            <tr>
-              <td>Indexing</td>
-              <td>Automatic + custom</td>
-              <td class="highlight-col">Explicit indexes + R-Tree</td>
-            </tr>
-            <tr>
-              <td>Transactions</td>
-              <td>Scoped to partition</td>
-              <td class="highlight-col">Full ACID per database</td>
-            </tr>
-            <tr>
-              <td>Change Feed</td>
-              <td>Change Feed</td>
-              <td class="highlight-col">Change Data Capture</td>
-            </tr>
-            <tr>
-              <td>Distribution</td>
-              <td>Cloud-native global</td>
-              <td class="highlight-col">Embedded P2P via EntglDb</td>
-            </tr>
-            <tr>
-              <td>Deployment</td>
-              <td>Cloud service</td>
-              <td class="highlight-col">In-process library</td>
-            </tr>
-            <tr>
-              <td>Cost</td>
-              <td>RU-based billing</td>
-              <td class="highlight-col">Free &amp; open source</td>
-            </tr>
+            <tr><td class="feature">Data model</td><td>JSON documents</td><td class="is-blite">BSON documents</td></tr>
+            <tr><td class="feature">Schema</td><td>Schema-free</td><td class="is-blite">Schema-free, with optional schema versions</td></tr>
+            <tr><td class="feature">Indexing</td><td>Every property indexed by default, configurable policy</td><td class="is-blite">Explicit B-Tree, R-Tree, HNSW vector and full-text indexes</td></tr>
+            <tr><td class="feature">Transactions</td><td>Within one logical partition</td><td class="is-blite">ACID across collections of one database</td></tr>
+            <tr><td class="feature">Change stream</td><td>Change feed</td><td class="is-blite"><code>Watch()</code> change streams</td></tr>
+            <tr><td class="feature">Distribution</td><td>Managed global replication</td><td class="is-blite">Single process; replication through EntglDb</td></tr>
+            <tr><td class="feature">Deployment</td><td>Azure service</td><td class="is-blite">Library inside your process</td></tr>
+            <tr><td class="feature">Cost</td><td>Request units and storage</td><td class="is-blite">MIT licensed, no service cost</td></tr>
           </tbody>
         </table>
       </div>
-      <p>If you think of Cosmos DB as <em>"a document database that scales globally in the cloud"</em>, then BLite is <em>"a document database that runs locally with cloud-like capabilities on any device."</em></p>
     </section>
 
     <section>
-      <h2>🔗 BLite + EntglDb = Embedded Distributed Database</h2>
-      <p>On its own, BLite is a powerful single-node embedded database. When paired with <a href="https://www.entgldb.com" target="_blank">EntglDb</a>, it becomes something entirely new in the .NET ecosystem: an <strong>embedded, peer-to-peer distributed document database</strong>.</p>
-
-      <div class="info-box">
-        <div class="info-header">🌐 EntglDb — Peer-to-Peer Data Sync for .NET</div>
-        <p><a href="https://www.entgldb.com" target="_blank">EntglDb</a> is a distributed data synchronization framework that provides:</p>
-        <ul>
-          <li><strong>P2P Replication</strong> — nodes sync directly without a central server.</li>
-          <li><strong>Conflict Resolution</strong> — automatic CRDT-based or custom resolution strategies.</li>
-          <li><strong>Offline-First</strong> — each node works independently and syncs when connected.</li>
-          <li><strong>Pluggable Persistence</strong> — BLite is a first-class persistence backend.</li>
-        </ul>
-      </div>
-
-      <div class="architecture-diagram">
-        <div class="arch-row">
-          <div class="arch-node app">📱 App A<span class="node-sub">BLite + EntglDb</span></div>
-          <div class="arch-connector">⟷</div>
-          <div class="arch-node app">💻 App B<span class="node-sub">BLite + EntglDb</span></div>
-          <div class="arch-connector">⟷</div>
-          <div class="arch-node app">🖥️ App C<span class="node-sub">BLite + EntglDb</span></div>
-        </div>
-        <div class="arch-label">Each node runs a full BLite database locally — data syncs peer-to-peer via EntglDb</div>
-      </div>
-
-      <p>This combination enables scenarios that were previously only possible with cloud backends:</p>
+      <h2>Replication with EntglDb</h2>
+      <p>BLite on its own is a single-node database. <a href="https://www.entgldb.com" target="_blank" rel="noopener">EntglDb</a> is a separate project from the same organization: a peer-to-peer sync layer that sits next to your database and replicates its changes to other nodes.</p>
       <ul>
-        <li><strong>Multi-device sync</strong> — MAUI apps on phones, tablets, and desktops stay in sync without a server.</li>
-        <li><strong>Edge computing</strong> — IoT devices replicate readings across a mesh network.</li>
-        <li><strong>Collaborative apps</strong> — multiple users share data in real-time with conflict resolution.</li>
-        <li><strong>Resilient architectures</strong> — no single point of failure; every node owns its data.</li>
+        <li><strong>Change capture.</strong> It reads changes through the database's CDC and records them in an append-only, hash-chained oplog.</li>
+        <li><strong>Mesh replication.</strong> Nodes find each other over UDP, sync over TCP and converge eventually. It is designed for local networks.</li>
+        <li><strong>Conflict resolution.</strong> Last-write-wins on hybrid logical clock timestamps by default, or your own <code>IConflictResolver</code>.</li>
+        <li><strong>Offline first.</strong> Reads and writes go to the local database; sync resumes when peers reconnect.</li>
       </ul>
+      <div class="mesh">
+        <div class="mesh-row">
+          <div class="mesh-node">App A<span>BLite + EntglDb</span></div>
+          <div class="mesh-link">⟷</div>
+          <div class="mesh-node">App B<span>BLite + EntglDb</span></div>
+          <div class="mesh-link">⟷</div>
+          <div class="mesh-node">App C<span>BLite + EntglDb</span></div>
+        </div>
+        <p class="offset">each node keeps a full local database; changes travel peer to peer</p>
+      </div>
+      <p>Use cases include devices that sync on a shared network without a server, and services that replicate local state between instances.</p>
     </section>
 
     <section>
-      <h2>🎯 Target Scenarios</h2>
+      <h2>Scenarios</h2>
       <div class="scenarios">
         <div class="scenario">
-          <div class="scenario-icon">📱</div>
-          <h3>Mobile (MAUI)</h3>
-          <p>AOT-compiled MAUI apps with instant data access, no native SQLite dependency, and optional P2P sync between devices.</p>
+          <h3>Mobile with MAUI</h3>
+          <p>Managed code only, so there is no native SQLite library to ship. Generated mappers keep the common paths usable under NativeAOT.</p>
         </div>
         <div class="scenario">
-          <div class="scenario-icon">🌡️</div>
-          <h3>IoT & Edge</h3>
-          <p>Lightweight data storage on resource-constrained devices. Spatial indexing for geo-enabled sensors. Mesh sync via EntglDb.</p>
+          <h3>IoT and edge</h3>
+          <p>Local storage on small devices, R-Tree indexes for location data, time series collections with retention, and optional mesh sync through EntglDb.</p>
         </div>
         <div class="scenario">
-          <div class="scenario-icon">⚙️</div>
-          <h3>CLI & Background Services</h3>
-          <p>Trimmed, single-file executables with embedded persistence. Zero startup overhead from reflection-free design.</p>
+          <h3>CLI tools and background services</h3>
+          <p>Trimmed, single-file executables with embedded persistence and no mapper setup at startup.</p>
         </div>
         <div class="scenario">
-          <div class="scenario-icon">🖥️</div>
-          <h3>Desktop Apps</h3>
-          <p>WPF, WinUI, Avalonia — any .NET desktop framework. Local-first storage with CDC for reactive UI updates.</p>
+          <h3>Desktop apps</h3>
+          <p>WPF, WinUI or Avalonia with local-first storage; <code>Watch()</code> change streams can drive UI updates.</p>
         </div>
         <div class="scenario">
-          <div class="scenario-icon">🧪</div>
-          <h3>Testing & Prototyping</h3>
-          <p>In-memory mode for fast unit tests. No external process, no cleanup. Perfect for integration testing.</p>
+          <h3>Tests and prototypes</h3>
+          <p><code>BLiteEngine.CreateInMemory()</code> keeps everything in memory: no files to clean up, no external process.</p>
         </div>
         <div class="scenario">
-          <div class="scenario-icon">🏗️</div>
-          <h3>Microservices</h3>
-          <p>Local caching or event sourcing with ACID guarantees and zero infrastructure. EntglDb adds state replication across instances.</p>
+          <h3>Services</h3>
+          <p>Local caches or event logs with ACID transactions and no extra infrastructure. <code>BLite.Caching</code> provides an <code>IDistributedCache</code>.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <h2>When to Use What</h2>
-      <div class="decision-grid">
-        <div class="decision-card">
-          <h3>Choose BLite when…</h3>
+      <h2>When to use what</h2>
+      <div class="decisions">
+        <div class="decision">
+          <h3>BLite</h3>
           <ul>
-            <li>You need NativeAOT or trimming.</li>
-            <li>You want zero dependencies and pure managed code.</li>
-            <li>You prefer document-oriented data over relational tables.</li>
-            <li>You want compile-time mapping safety.</li>
-            <li>You need spatial indexing or CDC built-in.</li>
-            <li>You want a fully async API.</li>
+            <li>You want documents mapped to C# types at compile time.</li>
+            <li>You ship to platforms where native libraries are a burden, or you publish with NativeAOT.</li>
+            <li>You need vector, spatial, full-text or time series indexes in the same engine.</li>
+            <li>You want change streams built in.</li>
           </ul>
         </div>
-        <div class="decision-card">
-          <h3>Choose SQLite + EF Core when…</h3>
+        <div class="decision">
+          <h3>SQLite</h3>
           <ul>
-            <li>You need complex relational queries (joins, aggregates).</li>
-            <li>You have an existing SQL schema you must reuse.</li>
-            <li>You need full-text search.</li>
+            <li>Your data is relational and you need joins and SQL.</li>
+            <li>You must reuse an existing SQL schema or file format.</li>
+            <li>You need phrase, prefix or stemmed full-text search: BLite matches whole terms only.</li>
+            <li>Aggregates over large tables dominate your workload.</li>
           </ul>
         </div>
-        <div class="decision-card">
-          <h3>Choose LiteDB when…</h3>
+        <div class="decision">
+          <h3>LiteDB</h3>
           <ul>
-            <li>You don't need AOT and reflection is acceptable.</li>
-            <li>You need BsonExpression-based LINQ queries.</li>
-            <li>You are on .NET Framework and can't upgrade.</li>
+            <li>You run on .NET Framework, which <code>netstandard2.1</code> does not support.</li>
+            <li>An existing codebase already uses it and reflection-based mapping is acceptable.</li>
           </ul>
         </div>
-        <div class="decision-card">
-          <h3>Choose CouchbaseLite when…</h3>
+        <div class="decision">
+          <h3>Couchbase Lite</h3>
           <ul>
-            <li>You build iOS or Android apps requiring offline-first sync.</li>
-            <li>You need replication via Couchbase Sync Gateway.</li>
+            <li>You build mobile apps that sync with Couchbase Server through Sync Gateway.</li>
             <li>You are already in the Couchbase ecosystem.</li>
           </ul>
         </div>
-        <div class="decision-card">
-          <h3>Choose DuckDB when…</h3>
+        <div class="decision">
+          <h3>DuckDB</h3>
           <ul>
-            <li>Your workload is analytical (OLAP) rather than transactional (OLTP).</li>
-            <li>You need SQL aggregations over columnar data files (Parquet, CSV).</li>
-            <li>You are not doing per-document point reads or writes.</li>
+            <li>Your workload is analytical (OLAP), not transactional.</li>
+            <li>You query columnar files such as Parquet or CSV with SQL.</li>
+            <li>You do not need fast single-document reads and writes.</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <div class="info-box">
-      <div class="info-header">📦 Get Started</div>
-      <p>Ready to try BLite? Install it from NuGet:</p>
-      <pre><code>dotnet add package BLite
-dotnet add package BLite.SourceGenerators</code></pre>
-      <p>Pair it with <a href="https://www.entgldb.com" target="_blank">EntglDb</a> for distributed scenarios:</p>
+    <section>
+      <h2>Get started</h2>
+      <pre><code>dotnet add package BLite</code></pre>
+      <p>The package includes the engine, the BSON library and the source generator. For replication, add EntglDb's BLite persistence package:</p>
       <pre><code>dotnet add package EntglDb.Persistence.BLite</code></pre>
-      <p>Check the <router-link to="/docs/getting-started">Getting Started</router-link> guide for a full walkthrough.</p>
-    </div>
-    </div>
+      <p>The <router-link to="/docs/getting-started">getting started</router-link> guide walks through a first context and queries.</p>
+    </section>
   </div>
 </template>
 
+<script setup lang="ts">
+interface FeatureRow {
+  feature: string
+  blite: string
+  litedb: string
+  sqlite: string
+  couchbase: string
+  duckdb: string
+}
+
+const features: FeatureRow[] = [
+  {
+    feature: 'Data model',
+    blite: 'Documents (BSON)',
+    litedb: 'Documents (BSON)',
+    sqlite: 'Relational tables',
+    couchbase: 'Documents (JSON)',
+    duckdb: 'Relational, columnar',
+  },
+  {
+    feature: 'Engine code',
+    blite: 'Managed C#',
+    litedb: 'Managed C#',
+    sqlite: 'Native C library',
+    couchbase: 'Native C++ core (LiteCore)',
+    duckdb: 'Native C++ library',
+  },
+  {
+    feature: 'Object mapping',
+    blite: 'Source generator, at compile time',
+    litedb: 'Reflection-based BsonMapper',
+    sqlite: 'EF Core model or manual ADO.NET',
+    couchbase: 'Dictionary-style document API',
+    duckdb: 'Manual ADO.NET',
+  },
+  {
+    feature: 'NativeAOT',
+    blite: 'Supported; LINQ needs dynamic code',
+    litedb: '—',
+    sqlite: 'EF Core: experimental',
+    couchbase: '—',
+    duckdb: '—',
+  },
+  {
+    feature: 'ACID transactions',
+    blite: 'Yes',
+    litedb: 'Yes',
+    sqlite: 'Yes',
+    couchbase: 'Yes',
+    duckdb: 'Yes',
+  },
+  {
+    feature: 'Concurrent writers',
+    blite: 'Optimistic; conflicting commit throws (5.4)',
+    litedb: '—',
+    sqlite: 'One writer at a time',
+    couchbase: '—',
+    duckdb: 'Optimistic; conflicting commit fails',
+  },
+  {
+    feature: 'Durability setting',
+    blite: 'WAL sync mode: Normal or EveryCommit (5.4)',
+    litedb: '—',
+    sqlite: 'Journal mode and PRAGMA synchronous',
+    couchbase: '—',
+    duckdb: '—',
+  },
+  {
+    feature: 'Async API',
+    blite: 'Async-only CRUD',
+    litedb: 'Synchronous only',
+    sqlite: 'EF Core async; Microsoft.Data.Sqlite runs async calls synchronously',
+    couchbase: '—',
+    duckdb: '—',
+  },
+  {
+    feature: 'Full-text search',
+    blite: 'Inverted index, BM25 ranking, whole terms (5.3)',
+    litedb: 'No',
+    sqlite: 'FTS5 module, BM25 ranking',
+    couchbase: 'Full-text index',
+    duckdb: 'fts extension, BM25 ranking',
+  },
+  {
+    feature: 'Vector search',
+    blite: 'HNSW index',
+    litedb: 'No',
+    sqlite: 'Third-party extensions',
+    couchbase: 'Vector index (3.2+, Enterprise Edition)',
+    duckdb: 'vss extension (HNSW)',
+  },
+  {
+    feature: 'Spatial index',
+    blite: 'R-Tree',
+    litedb: 'No',
+    sqlite: 'R*Tree module',
+    couchbase: '—',
+    duckdb: 'spatial extension',
+  },
+  {
+    feature: 'Change notifications',
+    blite: 'Watch() streams, fired after commit',
+    litedb: 'No',
+    sqlite: '—',
+    couchbase: 'Change listeners',
+    duckdb: '—',
+  },
+  {
+    feature: 'Encryption at rest',
+    blite: 'AES-256-GCM (5.0)',
+    litedb: 'Password-based AES',
+    sqlite: 'Not in the public build (SEE, SQLCipher)',
+    couchbase: 'Enterprise Edition',
+    duckdb: '—',
+  },
+  {
+    feature: 'Replication',
+    blite: 'Through EntglDb, a separate project',
+    litedb: 'No',
+    sqlite: 'No',
+    couchbase: 'Sync Gateway; peer-to-peer in Enterprise Edition',
+    duckdb: 'No',
+  },
+  {
+    feature: 'License',
+    blite: 'MIT',
+    litedb: 'MIT',
+    sqlite: 'Public domain; Microsoft.Data.Sqlite and EF Core MIT',
+    couchbase: 'Apache 2.0 Community, commercial Enterprise',
+    duckdb: 'MIT',
+  },
+]
+</script>
+
 <style scoped>
-.comparisons-page { padding: 48px 0 80px; }
-.container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-ul { margin: 16px 0; padding-left: 24px; }
-li { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.6; }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
+.comparisons-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+}
 
-.info-box { background: rgba(231, 76, 60, 0.05); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; margin: 24px 0; }
-.info-header { font-weight: 600; color: var(--blite-red); margin-bottom: 12px; font-size: 1.1rem; }
-.info-box ul { margin-top: 12px; }
-.info-box a, .info-box .router-link-active { color: var(--blite-red); text-decoration: underline; }
+.comparisons-page > section > p,
+.comparisons-page > section > ul,
+.comparisons-page > section > .note-box,
+.comparisons-page > .lead {
+  max-width: 760px;
+}
 
-.table-scroll { overflow-x: auto; margin: 24px 0; }
-table { width: 100%; border-collapse: collapse; min-width: 700px; }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(231, 76, 60, 0.2); }
-th { color: var(--blite-red); font-weight: 600; font-size: 0.9rem; }
-td { color: var(--text-secondary); font-size: 0.9rem; }
-.highlight-col { background: rgba(231, 76, 60, 0.05); }
+.matrix td.feature {
+  color: var(--text-primary);
+  min-width: 160px;
+}
 
-.badge-good { display: inline-block; padding: 4px 8px; background: rgba(34, 197, 94, 0.2); color: #22c55e; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-.badge-bad { display: inline-block; padding: 4px 8px; background: rgba(239, 68, 68, 0.15); color: #ef4444; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-.badge-mid { display: inline-block; padding: 4px 8px; background: rgba(251, 146, 60, 0.2); color: #fb923c; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+.matrix .is-blite {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
 
-.highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 24px 0; }
-.highlight { background: rgba(231, 76, 60, 0.1); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: 8px; padding: 20px; text-align: center; }
-.highlight-value { font-size: 2rem; font-weight: 800; font-family: var(--font-mono); color: var(--blite-red); }
-.highlight-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 1px; }
+.matrix th.is-blite {
+  font-weight: 500;
+}
 
-.architecture-diagram { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 12px; padding: 32px; margin: 24px 0; text-align: center; }
-.arch-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
-.arch-node { background: rgba(231, 76, 60, 0.1); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: 8px; padding: 16px 24px; font-size: 1.1rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.arch-node.app { color: var(--text-primary); }
-.node-sub { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
-.arch-connector { font-size: 1.5rem; color: var(--blite-red); font-weight: 700; }
-.arch-label { margin-top: 20px; font-size: 0.9rem; color: var(--text-muted); font-style: italic; }
+.matrix td {
+  min-width: 120px;
+}
 
-.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 24px 0; }
-.scenario { background: rgba(15, 15, 15, 0.5); border: 1px solid rgba(231, 76, 60, 0.15); border-radius: 8px; padding: 24px; transition: border-color 0.2s ease; }
-.scenario:hover { border-color: rgba(231, 76, 60, 0.4); }
-.scenario-icon { font-size: 2rem; margin-bottom: 12px; }
-.scenario h3 { margin-top: 0; color: var(--text-primary); }
-.scenario p { font-size: 0.9rem; margin-bottom: 0; }
+.ratio {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
 
-.decision-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 24px 0; }
-.decision-card { background: rgba(15, 15, 15, 0.5); border: 1px solid rgba(231, 76, 60, 0.15); border-radius: 8px; padding: 24px; }
-.decision-card:first-child { border-color: rgba(231, 76, 60, 0.4); background: rgba(231, 76, 60, 0.05); }
-.decision-card h3 { margin-top: 0; color: var(--blite-red); font-size: 1.1rem; }
-.decision-card ul { margin-bottom: 0; }
-.decision-card li { font-size: 0.9rem; }
+/* Read pipeline */
+.pipeline {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 24px;
+  max-width: 760px;
+  border-left: 1px solid var(--hairline-strong);
+}
 
-.pipeline { display: flex; flex-direction: column; margin: 24px 0; }
-.pipe-step { background: rgba(15,15,15,0.6); border: 1px solid rgba(231,76,60,0.2); border-radius: 8px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start; }
-.pipe-step.pipe-costly { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); }
-.pipe-step.pipe-blite { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
-.pipe-num { font-size: 1.3rem; font-weight: 800; color: var(--blite-red); font-family: var(--font-mono); min-width: 22px; flex-shrink: 0; line-height: 1.4; }
-.pipeline-blite .pipe-num { color: #22c55e; }
-.pipe-body { flex: 1; min-width: 0; }
-.pipe-label { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pipe-sub { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; }
-.pipe-connector { font-size: 1rem; color: var(--blite-red); padding: 2px 0 2px 18px; line-height: 1; }
-.pipe-connector.pipe-connector-costly { color: #ef4444; }
-.pipeline-blite .pipe-connector { color: #22c55e; }
-.pipe-tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; background: rgba(239,68,68,0.2); color: #ef4444; text-transform: uppercase; letter-spacing: 0.5px; }
-.pipe-tag.pipe-tag-good { background: rgba(34,197,94,0.2); color: #22c55e; }
+.pipeline li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 4px;
+  padding: 8px 0 8px 16px;
+  margin: 0;
+}
+
+.pipeline li .offset {
+  padding-top: 2px;
+}
+
+.pipeline li p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.pipeline li.extra strong::after {
+  content: ' · extra copy';
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* EntglDb mesh */
+.mesh {
+  max-width: 760px;
+  margin: 20px 0;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+.mesh-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mesh-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.mesh-node span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.mesh-link {
+  color: var(--text-muted);
+}
+
+.mesh .offset {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/* Scenarios and decisions */
+.scenarios,
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.scenario,
+.decision {
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+.scenario h3,
+.decision h3 {
+  margin: 0 0 8px;
+}
+
+.scenario p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.decision ul {
+  margin: 0;
+}
+
+.decision li {
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .comparisons-page {
+    padding: 32px 16px 48px;
+  }
+}
 </style>

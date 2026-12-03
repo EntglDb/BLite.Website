@@ -1,100 +1,76 @@
 <script setup lang="ts">
-const features = [
+const groups = [
   {
-    icon: '📡',
-    title: 'Change Data Capture',
-    description: 'Real-time CDC with 1000+ concurrent subscribers. Zero-blocking architecture.'
+    offset: '0x01',
+    title: 'Storage',
+    lead: 'One file, or one file per collection, with a write-ahead log.',
+    items: [
+      { name: 'ACID transactions', text: 'Write-ahead log with group commit. Two transactions that change the same page cannot both commit: the second one gets a conflict to retry.', to: '/docs/transactions' },
+      { name: 'WAL sync modes', text: 'Normal keeps commit latency and never leaves documents pointing at freed pages; EveryCommit syncs each commit before it returns.', to: '/docs/transactions' },
+      { name: 'Encryption at rest', text: 'AES-256-GCM per page, from a passphrase or a 32-byte master key from your key vault.', to: '/docs/encryption' },
+      { name: 'Multi-process access', text: 'Several processes open the same database through a shared WAL index.', to: '/docs/multi-process' },
+    ],
   },
   {
-    icon: '⚡',
-    title: 'Zero Allocation',
-    description: 'High-performance BSON serialization with zero heap allocations.'
+    offset: '0x02',
+    title: 'Queries',
+    lead: 'LINQ that plans against your indexes, and a query language for when there are no types.',
+    items: [
+      { name: 'LINQ over B-tree indexes', text: 'Where, OrderBy, Skip and Take run on secondary indexes, including nested properties like x => x.Address.City.', to: '/docs/querying' },
+      { name: 'BLQL', text: 'A MongoDB-style filter language for schema-less collections and BLite Studio.', to: '/docs/blql' },
+      { name: 'Full-text search', text: 'An inverted index on string properties, ranked with BM25, accent- and case-insensitive.', to: '/docs/full-text-search' },
+      { name: 'Vector and spatial indexes', text: 'HNSW for similarity search over embeddings, R-tree for Near and Within on coordinates.', to: '/docs/spatial' },
+    ],
   },
   {
-    icon: '🤖',
-    title: 'Source Generators',
-    description: 'Compile-time mappers. No reflection, pure performance.'
+    offset: '0x03',
+    title: 'Data models',
+    lead: 'Typed or schema-less, over the same engine.',
+    items: [
+      { name: 'Source-generated mappers', text: 'BSON serialization written at compile time from your classes, with Span-based reads and writes and no reflection.', to: '/docs/generators' },
+      { name: 'Schema-less API', text: 'BLiteEngine and DynamicCollection read and write BsonDocument without compile-time types.', to: '/docs/dynamic-api' },
+      { name: 'Time series', text: 'An append-only page format for time-ordered data, pruned by retention on insert.', to: '/docs/timeseries' },
+      { name: 'Key-value store and cache', text: 'Byte values with TTL, batches and prefix scans in the same file; BLite.Caching implements IDistributedCache on it.', to: '/docs/kv-store' },
+    ],
   },
   {
-    icon: '🗄️',
-    title: 'ACID Transactions',
-    description: 'Full transactional support with Write-Ahead Logging.'
+    offset: '0x04',
+    title: 'Operations',
+    lead: 'What you need once the data is real.',
+    items: [
+      { name: 'Change data capture', text: 'Watch() on any collection returns an IObservable of inserts, updates and deletes, with or without the document.', to: '/docs/cdc' },
+      { name: 'Audit trail and metrics', text: 'An audit sink for every write, BLiteMetrics counters and OpenTelemetry spans.', to: '/docs/audit-trail' },
+      { name: 'GDPR toolkit', text: '[PersonalData] tagging, subject export, retention policies and secure erase.', to: '/docs/gdpr' },
+      { name: 'Runs where .NET runs', text: 'net10.0, net11.0 and netstandard2.1, so Unity, MAUI and older .NET too. BLite Studio browses the files on Windows, Linux and macOS.', to: '/docs/installation' },
+    ],
   },
-  {
-    icon: '🌍',
-    title: 'Spatial Indexing',
-    description: 'Built-in R-Tree for geospatial queries. 2D bounding-box, nearest-neighbour and intersection queries out of the box.'
-  },
-  {
-    icon: '🧠',
-    title: 'Vector Index',
-    description: 'Native HNSW vector index for semantic similarity search and RAG patterns. Store embeddings directly in your embedded DB — no external vector store needed.'
-  },
-  {
-    icon: '🔒',
-    title: 'Embedded First',
-    description: 'No server. No cloud. Add BLite via NuGet and get a full embedded NoSQL database living inside your .NET process — zero latency, zero dependencies.'
-  },
-  {
-    icon: '🔌',
-    title: 'Schema-less API',
-    description: 'BLiteEngine + DynamicCollection for schema-less BSON queries. No compile-time types needed — same kernel, same performance.'
-  },
-  {
-    icon: '🖥️',
-    title: 'BLite Studio',
-    description: 'Official cross-platform GUI to browse, query and manage your embedded NoSQL databases. Available for Windows, Linux and macOS.'
-  },
-  {
-    icon: '📈',
-    title: 'Native TimeSeries',
-    description: 'Dedicated append-only page format for time-ordered data with automatic retention-based pruning. No background threads — pruning fires transparently on insert.'
-  },
-  {
-    icon: '🗝️',
-    title: 'Embedded Key-Value Store',
-    description: 'Persistent KV store co-located in the same database file. Raw byte values, optional TTL, atomic batches, prefix scan. Zero extra processes — accessed via IBLiteKvStore on any BLiteEngine or DocumentDbContext.'
-  },
-  {
-    icon: '🚀',
-    title: 'IDistributedCache (BLite.Caching)',
-    description: 'Drop-in IDistributedCache backed by the BLite KV store. Typed get/set via System.Text.Json, sliding expiry, thundering-herd-safe GetOrSet. One NuGet package, zero external dependencies.'
-  },
-  {
-    icon: '🌐',
-    title: 'netstandard2.1',
-    description: 'Works everywhere .NET runs — Unity, Xamarin, MAUI, .NET 5, 6, 7, 8, 9 and 10. One package, one binary protocol, all platforms.'
-  },
-  {
-    icon: '🔐',
-    title: 'Encryption at Rest',
-    description: 'AES-256-GCM per-page encryption built into the engine. Every byte written to disk is authenticated and encrypted — transparent to application code, hardware-accelerated via AES-NI.'
-  },
-  {
-    icon: '📊',
-    title: 'Audit Trail',
-    description: 'Pluggable IBLiteAuditSink for every write operation. Lock-free BLiteMetrics counters, OpenTelemetry ActivitySource spans, and IAuditContextProvider for per-request caller identity.'
-  },
-  {
-    icon: '🛡️',
-    title: 'GDPR Compliance',
-    description: 'First-class GDPR toolkit: [PersonalData] field tagging, Art. 30 inspection reports, Art. 15/20 subject data export, generalized retention policies, secure erase, and GdprMode.Strict enforcement.'
-  }
 ]
 </script>
 
 <template>
   <section class="features">
     <div class="container">
-      <h2 class="section-title">Built for<span class="brand-gradient"> Performance</span></h2>
-      <p class="section-subtitle">The most capable embedded NoSQL database for .NET — zero allocations, ACID transactions, real-time CDC, netstandard2.1 compatible</p>
-      
-      <div class="feature-grid">
-        <div v-for="(feature, index) in features" :key="index" class="feature-card animate-fade-in" :style="`animation-delay: ${0.1 * index}s`">
-          <div class="feature-icon">{{ feature.icon }}</div>
-          <h3 class="feature-title">{{ feature.title }}</h3>
-          <p class="feature-description">{{ feature.description }}</p>
+      <header class="features-head">
+        <h2 class="section-title">What is in the package</h2>
+        <p class="section-subtitle">
+          Everything below ships in <code>BLite</code> on NuGet and runs in your process.
+        </p>
+      </header>
+
+      <div v-for="g in groups" :key="g.offset" class="group">
+        <div class="group-head">
+          <span class="offset">{{ g.offset }}</span>
+          <h3>{{ g.title }}</h3>
+          <p>{{ g.lead }}</p>
         </div>
+        <ul class="rows">
+          <li v-for="item in g.items" :key="item.name">
+            <router-link :to="item.to" class="row">
+              <span class="row-name">{{ item.name }}</span>
+              <span class="row-text">{{ item.text }}</span>
+            </router-link>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
@@ -102,85 +78,89 @@ const features = [
 
 <style scoped>
 .features {
-  padding: 120px 0;
-  position: relative;
+  padding: 96px 0 0;
+}
+
+.features-head {
+  margin-bottom: 48px;
 }
 
 .section-title {
-  font-size: 3rem;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 16px;
-  letter-spacing: -1px;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-bottom: 8px;
 }
 
 .section-subtitle {
-  font-size: 1.2rem;
+  font-size: 16px;
   color: var(--text-secondary);
-  text-align: center;
-  margin-bottom: 80px;
 }
 
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 32px;
-}
-
-.feature-card {
-  padding: 32px;
-  background: rgba(15, 15, 15, 0.5);
-  border: 1px solid rgba(231, 76, 60, 0.1);
-  border-radius: 12px;
-  transition: all 0.3s ease;
-}
-
-.feature-card:hover {
-  border-color: rgba(231, 76, 60, 0.4);
-  background: rgba(231, 76, 60, 0.05);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(231, 76, 60, 0.15);
-}
-
-.feature-icon {
-  font-size: 2.5rem;
-  margin-bottom: 16px;
-}
-
-.feature-title {
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin-bottom: 12px;
+.section-subtitle code {
+  font-family: var(--font-mono);
+  font-size: 14px;
   color: var(--text-primary);
 }
 
-.feature-description {
-  font-size: 0.95rem;
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 48px;
+  padding: 32px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.group-head h3 {
+  font-size: 20px;
+  font-weight: 500;
+  margin: 8px 0 8px;
+}
+
+.group-head p {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 22rem;
+}
+
+.rows {
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  padding: 12px 12px;
+  margin: 0 -12px;
+  border-radius: 8px;
+  transition: background-color 150ms var(--ease);
+}
+
+.row:hover {
+  background: var(--bg-card);
+}
+
+.row-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.row-text {
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-secondary);
-  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .group { grid-template-columns: 1fr; gap: 16px; }
+  .row { grid-template-columns: 1fr; gap: 4px; }
 }
 
 @media (max-width: 768px) {
-  .features {
-    padding: 64px 0;
-  }
-
-  .section-title {
-    font-size: 2rem;
-  }
-
-  .section-subtitle {
-    font-size: 1rem;
-    margin-bottom: 40px;
-  }
-
-  .feature-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .feature-card {
-    padding: 24px;
-  }
+  .features { padding-top: 64px; }
+  .section-title { font-size: 26px; }
 }
 </style>

@@ -1,183 +1,174 @@
 <template>
   <div class="doc-page">
-    <h1>🚀 <span class="title-gradient">Getting Started with BLite</span></h1>
-    <p class="lead">Get up and running with BLite in minutes. This guide will walk you through installation, basic setup, and your first CRUD operations.</p>
+    <h1>Getting started</h1>
+    <p class="lead">Install the package, declare an entity and a context, and run your first inserts and queries. Every collection call is async.</p>
 
     <section>
-      <h2>Quick Install</h2>
-      <p>Install BLite from NuGet:</p>
+      <h2>Install</h2>
       <pre><code>dotnet add package BLite</code></pre>
-      <p>This single package includes:</p>
+      <p>The package brings three components:</p>
       <ul>
-        <li><strong>BLite.Core</strong> - The database engine</li>
-        <li><strong>BLite.Bson</strong> - Zero-allocation BSON serializer</li>
-        <li><strong>BLite.SourceGenerators</strong> - Compile-time mappers</li>
+        <li><strong>BLite.Core</strong>: the database engine</li>
+        <li><strong>BLite.Bson</strong>: the BSON serializer and <code>ObjectId</code></li>
+        <li><strong>BLite.SourceGenerators</strong>: compile-time mappers for your entities</li>
       </ul>
+      <p>Target frameworks and other install options are on the <router-link to="/docs/installation">Installation</router-link> page.</p>
     </section>
 
     <section>
-      <h2>Project Layout</h2>
-      <p>Always define your <code>DbContext</code> and entity classes in their own <code>.cs</code> files with an explicit namespace. Placing them inside <code>Program.cs</code> using top-level statements (without a <code>namespace</code> declaration) causes the source generator to fail.</p>
+      <h2>Project layout</h2>
+      <p>A context and its entities can live in any file. A common layout keeps them apart from the entry point:</p>
       <pre><code>MyApp/
-├── Program.cs          <span class="comment">// entry point — top-level statements are fine here</span>
-├── AppDbContext.cs     <span class="comment">// DbContext definition (must have a namespace)</span>
+├── Program.cs          <span class="comment">// entry point</span>
+├── AppDbContext.cs     <span class="comment">// the DocumentDbContext</span>
 └── Models/
-    └── User.cs         <span class="comment">// entity model (must have a namespace)</span></code></pre>
-      <div class="warning-box">
-        <div class="warning-header">⚠️ Top-Level Statements Limitation</div>
-        <p>
-          The source generator derives the generated file namespace from your class's namespace.
-          If your <code>DbContext</code> or entity types are declared in <code>Program.cs</code> inside a
-          top-level program (i.e. without an explicit <code>namespace</code> block), the generator cannot
-          build a valid file name and will emit a <code>CS8785</code> error. Collections will not be
-          initialised, and accessing them causes a <code>NullReferenceException</code> at runtime.
-        </p>
-        <p>The fix is simple: move your <code>DbContext</code> and models to separate files with a namespace.</p>
+    └── User.cs         <span class="comment">// an entity</span></code></pre>
+      <div class="note-box">
+        <p>Since 5.3.0 the generator also handles a context or entities declared in the global namespace, for example in a top-level <code>Program.cs</code>, and finds a context whatever its class name.</p>
       </div>
     </section>
 
     <section>
-      <h2>Create Your First Database</h2>
-      <p>Define a model in its own file with a namespace:</p>
+      <h2>Define an entity</h2>
       <pre><code><span class="comment">// Models/User.cs</span>
-<span class="keyword">namespace</span> MyApp.Models;
-
 <span class="keyword">using</span> System.ComponentModel.DataAnnotations;
 <span class="keyword">using</span> System.ComponentModel.DataAnnotations.Schema;
+<span class="keyword">using</span> BLite.Bson;
+
+<span class="keyword">namespace</span> MyApp.Models;
 
 [<span class="type">Table</span>(<span class="string">"users"</span>)]
 <span class="keyword">public class</span> <span class="type">User</span>
 {
     [<span class="type">Key</span>]
     <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
+
     [<span class="type">Required</span>]
     [<span class="type">StringLength</span>(<span class="number">100</span>)]
     <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
-    
+
     <span class="keyword">public int</span> Age { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
+
     <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
 }</code></pre>
+      <p>A property named <code>Id</code> is the key by convention; <code>[Key]</code> marks another one.</p>
 
-      <div class="info-box">
-        <div class="info-header">🔑 Supported Key Types</div>
-        <p>The <code>[Key]</code> property must be one of these types. Unsigned integers (<code>uint</code>, <code>ushort</code>, <code>ulong</code>) are <strong>not supported</strong> as primary key types and will cause source generation to fail.</p>
-        <table class="key-table">
-          <thead><tr><th>Type</th><th>Auto-generated on insert?</th><th>Notes</th></tr></thead>
+      <h3>Key types</h3>
+      <p>When the key still holds its default value at insert, BLite assigns one:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key type</th><th>Assigned on insert</th></tr></thead>
           <tbody>
-            <tr><td><code>ObjectId</code></td><td>✅ Yes</td><td>Default recommendation</td></tr>
-            <tr><td><code>string</code></td><td>✅ Yes (CUID)</td><td>Since v3.4.0</td></tr>
-            <tr><td><code>Guid</code></td><td>✅ Yes</td><td>Since v3.4.0</td></tr>
-            <tr><td><code>int</code></td><td>❌ No — set manually</td><td></td></tr>
-            <tr><td><code>long</code></td><td>❌ No — set manually</td><td></td></tr>
+            <tr><td><code>ObjectId</code></td><td>A new <code>ObjectId</code></td></tr>
+            <tr><td><code>Guid</code></td><td><code>Guid.NewGuid()</code></td></tr>
+            <tr><td><code>string</code></td><td>A new ULID string</td></tr>
+            <tr><td><code>int</code></td><td>The next value of the collection's sequence</td></tr>
+            <tr><td><code>long</code></td><td>The next value of the collection's sequence</td></tr>
           </tbody>
         </table>
       </div>
+      <p>Other key types, such as unsigned integers, are not supported. To use a value object as the key, register a converter (see <router-link to="/docs/converters">Converters</router-link>).</p>
     </section>
 
     <section>
-      <h2>Initialize the Database</h2>
-      <p>Define the <code>DbContext</code> in its own file with a namespace. The class name must end in <code>Context</code> and be declared <code>partial</code> so the source generator can add the <code>InitializeCollections()</code> method.</p>
+      <h2>Define the context</h2>
+      <p>A context is a <code>partial</code> class that inherits <code>DocumentDbContext</code> and exposes one <code>DocumentCollection&lt;TId, T&gt;</code> property per entity. The generator writes the code that creates those collections, and the base constructor runs it.</p>
       <pre><code><span class="comment">// AppDbContext.cs</span>
-<span class="keyword">namespace</span> MyApp;
-
+<span class="keyword">using</span> BLite.Bson;
 <span class="keyword">using</span> BLite.Core;
+<span class="keyword">using</span> BLite.Core.Collections;
+<span class="keyword">using</span> BLite.Core.Metadata;
 <span class="keyword">using</span> MyApp.Models;
 
-<span class="keyword">public sealed partial class</span> <span class="type">AppDbContext</span> : <span class="type">DocumentDbContext</span>
+<span class="keyword">namespace</span> MyApp;
+
+<span class="keyword">public partial class</span> <span class="type">AppDbContext</span> : <span class="type">DocumentDbContext</span>
 {
     <span class="keyword">public</span> <span class="type">DocumentCollection</span>&lt;<span class="type">ObjectId</span>, <span class="type">User</span>&gt; Users { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="keyword">null</span>!;
 
-    <span class="keyword">public</span> AppDbContext(<span class="keyword">string</span> path) : <span class="keyword">base</span>(path)
+    <span class="keyword">public</span> AppDbContext(<span class="keyword">string</span> path) : <span class="keyword">base</span>(path) { }
+
+    <span class="keyword">protected override void</span> OnModelCreating(<span class="type">ModelBuilder</span> modelBuilder)
     {
-        InitializeCollections();
+        <span class="comment">// Optional: indexes, collection names, retention, ...</span>
+        modelBuilder.Entity&lt;<span class="type">User</span>&gt;().HasIndex(u => u.Age);
     }
 }</code></pre>
 
       <div class="info-box">
-        <div class="info-header">📌 Source Generator Requirements</div>
+        <div class="info-header">Generator requirements</div>
         <ul>
-          <li><strong>Name must end in <code>Context</code></strong> — the generator scans for classes whose name ends in <code>Context</code> (e.g. <code>AppDbContext</code>, <code>StoreContext</code>). Names like <code>AppDatabase</code> or <code>MyDb</code> are not discovered.</li>
-          <li><strong>Must be <code>partial</code></strong> — the generator adds the <code>InitializeCollections()</code> implementation as a partial class extension.</li>
-          <li><strong>Must have a namespace</strong> — classes in the global namespace (top-level statements without an explicit <code>namespace</code>) cause a <code>CS8785</code> build error. See the <em>Project Layout</em> section above.</li>
-          <li><strong>Must inherit <code>DocumentDbContext</code></strong> — directly or through another context that also inherits it.</li>
+          <li><strong>Partial</strong>: the generator adds the collection setup as the other half of the class.</li>
+          <li><strong>Inherits <code>DocumentDbContext</code></strong>: directly, or through another context that does.</li>
+          <li><strong>Top-level class</strong>: a context nested inside another class gets no generated setup.</li>
         </ul>
       </div>
 
-      <pre><code><span class="comment">// Program.cs — consuming the context</span>
+      <pre><code><span class="comment">// Program.cs</span>
 <span class="keyword">using</span> MyApp;
+<span class="keyword">using</span> MyApp.Models;
+<span class="keyword">using</span> BLite.Core.Query;   <span class="comment">// ToListAsync, CountAsync, ...</span>
 
 <span class="keyword">using var</span> db = <span class="keyword">new</span> <span class="type">AppDbContext</span>(<span class="string">"myapp.blite"</span>);
 <span class="keyword">var</span> users = db.Users;</code></pre>
 
       <div class="warning-box">
-        <div class="warning-header">⚠️ Single-Process Access by Default</div>
-        <p>
-          BLite opens the database file with an <strong>exclusive lock</strong> by default
-          (<code>FileShare.None</code>). Only one process can hold the file open at a time.
-          Attempting to open the same file from a second process will throw an
-          <code>IOException</code>.
-        </p>
-        <p>
-          To allow multiple processes to read and write the same database simultaneously,
-          opt in to multi-process WAL coordination:
-        </p>
-        <pre><code><span class="keyword">using var</span> db = <span class="keyword">new</span> <span class="type">AppDbContext</span>(
+        <div class="warning-header">One process per file by default</div>
+        <p>BLite opens the database file exclusively (<code>FileShare.None</code>): a second process that opens the same file gets an <code>IOException</code>.</p>
+        <p>To let several processes on the same machine read and write one database, pass a <code>PageFileConfig</code> with multi-process access. The context needs a constructor that forwards it:</p>
+        <pre><code><span class="comment">// PageFileConfig is in BLite.Core.Storage</span>
+<span class="keyword">public</span> AppDbContext(<span class="keyword">string</span> path, <span class="type">PageFileConfig</span> config) : <span class="keyword">base</span>(path, config) { }
+
+<span class="keyword">using var</span> db = <span class="keyword">new</span> <span class="type">AppDbContext</span>(
     <span class="string">"myapp.blite"</span>,
     <span class="keyword">new</span> <span class="type">PageFileConfig</span> { AllowMultiProcessAccess = <span class="keyword">true</span> });</code></pre>
-        <p>
-          This activates a WAL shared-memory sidecar (<code>.wal-shm</code>) for cross-process
-          coordination. Not supported on WASM/browser or network filesystems (NFS/SMB).
-        </p>
+        <p>This adds a <code>.wal-shm</code> sidecar file for coordination. It is not supported in the browser (WASM) or on network file systems (NFS, SMB). See <router-link to="/docs/multi-process">Multi-process</router-link>.</p>
       </div>
     </section>
 
     <section>
       <h2>Basic CRUD</h2>
-      
+
       <h3>Insert</h3>
-      <pre><code><span class="keyword">var</span> newUser = <span class="keyword">new</span> <span class="type">User</span>
+      <pre><code><span class="keyword">var</span> alice = <span class="keyword">new</span> <span class="type">User</span>
 {
     Name = <span class="string">"Alice"</span>,
     Age = <span class="number">30</span>,
     Email = <span class="string">"alice@example.com"</span>
 };
 
-<span class="keyword">await</span> users.InsertAsync(newUser);
-Console.WriteLine($<span class="string">"Inserted with ID: {newUser.Id}"</span>);</code></pre>
+<span class="type">ObjectId</span> id = <span class="keyword">await</span> users.InsertAsync(alice);
+Console.WriteLine($<span class="string">"Inserted with id {alice.Id}"</span>);   <span class="comment">// the key is also set on the entity</span></code></pre>
 
       <h3>Query</h3>
-      <pre><code><span class="comment">// Find by ID</span>
-<span class="keyword">var</span> user = <span class="keyword">await</span> users.FindByIdAsync(newUser.Id);
+      <pre><code><span class="comment">// By key</span>
+<span class="type">User</span>? user = <span class="keyword">await</span> users.FindByIdAsync(id);
 
-<span class="comment">// Query with async LINQ</span>
+<span class="comment">// With LINQ, materialized asynchronously</span>
 <span class="type">List</span>&lt;<span class="type">User</span>&gt; results = <span class="keyword">await</span> users.AsQueryable()
     .Where(u => u.Age > <span class="number">25</span>)
     .OrderBy(u => u.Name)
     .ToListAsync();</code></pre>
 
       <h3>Update</h3>
-      <pre><code>user.Age = <span class="number">31</span>;
-<span class="keyword">await</span> users.UpdateAsync(user);</code></pre>
+      <pre><code>user!.Age = <span class="number">31</span>;
+<span class="keyword">bool</span> updated = <span class="keyword">await</span> users.UpdateAsync(user);</code></pre>
 
       <h3>Delete</h3>
-      <pre><code><span class="keyword">await</span> users.DeleteAsync(user.Id);</code></pre>
+      <pre><code><span class="keyword">bool</span> deleted = <span class="keyword">await</span> users.DeleteAsync(user.Id);</code></pre>
+      <p>Each of these calls commits on its own. To group several writes into one atomic unit, pass a transaction (see <router-link to="/docs/transactions">Transactions</router-link>).</p>
     </section>
 
     <section>
-      <h2>BLite.Caching — IDistributedCache</h2>
-      <p>
-        Need a drop-in <code>IDistributedCache</code> for ASP.NET Core or any hosted .NET service?
-        Install the companion package:
-      </p>
+      <h2>BLite.Caching: IDistributedCache</h2>
+      <p>For an <code>IDistributedCache</code> in ASP.NET Core or any hosted .NET service, add the companion package. It stores entries in BLite's key-value store.</p>
       <pre><code>dotnet add package BLite.Caching</code></pre>
 
       <h3>Register in ASP.NET Core</h3>
       <pre><code><span class="comment">// Program.cs</span>
 builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>);
 
-<span class="comment">// With default TTL and auto-purge on open</span>
+<span class="comment">// With a default TTL and a purge of expired entries on open</span>
 builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>, <span class="keyword">new</span> <span class="type">BLiteKvOptions</span>
 {
     DefaultTtl         = <span class="type">TimeSpan</span>.FromMinutes(<span class="number">30</span>),
@@ -185,261 +176,43 @@ builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>
 });</code></pre>
 
       <h3>Typed helpers (IBLiteCache)</h3>
-      <p>
-        Inject <code>IBLiteCache</code> for typed get/set via <code>System.Text.Json</code>
-        and a thundering-herd-safe <code>GetOrSetAsync</code>:
-      </p>
+      <p>Inject <code>IBLiteCache</code> for typed get and set, serialized with <code>System.Text.Json</code>, and for <code>GetOrSetAsync</code>:</p>
       <pre><code><span class="comment">// Typed set</span>
 <span class="keyword">await</span> cache.SetAsync(<span class="string">"user:42"</span>, myUser,
     <span class="keyword">new</span> <span class="type">DistributedCacheEntryOptions</span> { SlidingExpiration = <span class="type">TimeSpan</span>.FromMinutes(<span class="number">20</span>) });
 
 <span class="comment">// Typed get</span>
-<span class="type">User</span>? user = <span class="keyword">await</span> cache.GetAsync&lt;<span class="type">User</span>&gt;(<span class="string">"user:42"</span>);
+<span class="type">User</span>? cached = <span class="keyword">await</span> cache.GetAsync&lt;<span class="type">User</span>&gt;(<span class="string">"user:42"</span>);
 
-<span class="comment">// GetOrSet — one factory call even under concurrent load</span>
-<span class="type">User</span> user = <span class="keyword">await</span> cache.GetOrSetAsync&lt;<span class="type">User</span>&gt;(<span class="string">"user:42"</span>,
-    factory: <span class="keyword">async</span> ct =&gt; <span class="keyword">await</span> db.LoadUserAsync(<span class="number">42</span>, ct),
+<span class="comment">// Get or set: concurrent callers for the same key wait for one factory call</span>
+<span class="type">User</span> loaded = <span class="keyword">await</span> cache.GetOrSetAsync(<span class="string">"user:42"</span>,
+    factory: () => LoadUserAsync(<span class="number">42</span>),
     options: <span class="keyword">new</span> <span class="type">DistributedCacheEntryOptions</span>
     {
         AbsoluteExpirationRelativeToNow = <span class="type">TimeSpan</span>.FromHours(<span class="number">1</span>)
     });</code></pre>
 
-      <div class="info-box">
-        <div class="info-header">📌 Note</div>
-        <p>
-          <code>IBLiteCache</code> is a superset of <code>IDistributedCache</code>.
-          The same <code>AddBLiteDistributedCache()</code> registration satisfies both interfaces —
-          inject whichever fits your code. See <router-link to="/docs/kv-store">Key-Value Store</router-link>
-          for the full API reference and raw KV usage.
-        </p>
+      <div class="note-box">
+        <p><code>IBLiteCache</code> extends <code>IDistributedCache</code>, and one <code>AddBLiteDistributedCache()</code> registration provides both: inject whichever fits. The single-flight in <code>GetOrSetAsync</code> holds within one cache instance, not across processes. See <router-link to="/docs/kv-store">Key-value store</router-link> for the raw key-value API.</p>
       </div>
     </section>
 
     <section>
-      <h2>Next Steps</h2>
+      <h2>Next steps</h2>
       <div class="next-links">
         <router-link to="/docs/crud" class="next-card">
-          <span class="next-icon">✏️</span>
-          <div>
-            <h4>CRUD Operations</h4>
-            <p>Learn advanced insert, update, and delete patterns</p>
-          </div>
+          <h4>CRUD operations</h4>
+          <p>Bulk writes, upserts, streaming reads and validation</p>
         </router-link>
         <router-link to="/docs/querying" class="next-card">
-          <span class="next-icon">🔍</span>
-          <div>
-            <h4>Querying</h4>
-            <p>Master the powerful LINQ-based query engine</p>
-          </div>
+          <h4>Querying</h4>
+          <p>LINQ over B-tree indexes, projections and async terminals</p>
         </router-link>
         <router-link to="/docs/generators" class="next-card">
-          <span class="next-icon">🤖</span>
-          <div>
-            <h4>Source Generators</h4>
-            <p>Explore supported types, attributes, and advanced mapper patterns</p>
-          </div>
+          <h4>Source generators</h4>
+          <p>Supported types, attributes and mapper patterns</p>
         </router-link>
       </div>
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page {
-  max-width: 800px;
-}
-
-h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-
-.lead {
-  font-size: 1.2rem;
-  color: var(--text-secondary);
-  margin-bottom: 48px;
-  line-height: 1.7;
-}
-
-section {
-  margin-bottom: 48px;
-}
-
-h2 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: var(--blite-red);
-  border-bottom: 2px solid rgba(231, 76, 60, 0.2);
-  padding-bottom: 8px;
-}
-
-h3 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  margin: 24px 0 12px;
-  color: var(--text-primary);
-}
-
-p {
-  margin-bottom: 16px;
-  line-height: 1.7;
-  color: var(--text-secondary);
-}
-
-ul {
-  margin: 16px 0;
-  padding-left: 24px;
-}
-
-li {
-  margin-bottom: 8px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-li strong {
-  color: var(--blite-red);
-}
-
-pre {
-  background: rgba(10, 10, 10, 0.6);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 8px;
-  padding: 20px;
-  overflow-x: auto;
-  margin: 16px 0;
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.number { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-
-.next-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
-  margin-top: 32px;
-}
-
-.next-card {
-  display: flex;
-  gap: 16px;
-  padding: 20px;
-  background: rgba(231, 76, 60, 0.05);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-.next-card:hover {
-  background: rgba(231, 76, 60, 0.1);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(231, 76, 60, 0.15);
-}
-
-.next-icon {
-  font-size: 2rem;
-}
-
-.next-card h4 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 4px;
-  color: var(--blite-red);
-}
-
-.next-card p {
-  font-size: 0.9rem;
-  margin: 0;
-  color: var(--text-muted);
-}
-
-.info-box {
-  background: rgba(231, 76, 60, 0.05);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-left: 4px solid var(--blite-red);
-  border-radius: 8px;
-  padding: 20px;
-  margin: 24px 0;
-}
-
-.info-header {
-  font-weight: 600;
-  color: var(--blite-red);
-  margin-bottom: 12px;
-  font-size: 1.1rem;
-}
-
-.warning-box {
-  background: rgba(234, 179, 8, 0.05);
-  border: 1px solid rgba(234, 179, 8, 0.3);
-  border-left: 4px solid #ca8a04;
-  border-radius: 8px;
-  padding: 20px;
-  margin: 24px 0;
-}
-
-.warning-header {
-  font-weight: 600;
-  color: #ca8a04;
-  margin-bottom: 12px;
-  font-size: 1.1rem;
-}
-
-.warning-box p {
-  margin-bottom: 8px;
-}
-
-.warning-box p:last-child {
-  margin-bottom: 0;
-}
-
-.key-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 12px;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-}
-
-.key-table th {
-  text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-  color: var(--text-primary);
-  font-family: var(--font-sans, inherit);
-  font-size: 0.9rem;
-}
-
-.key-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-  vertical-align: top;
-}
-
-.key-table tr:last-child td {
-  border-bottom: none;
-}
-
-.info-box ul {
-  margin: 8px 0 0 0;
-  padding-left: 20px;
-}
-
-.info-box li {
-  margin-bottom: 6px;
-  font-size: 0.95rem;
-}
-</style>

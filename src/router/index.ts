@@ -30,9 +30,10 @@ import Encryption from '../views/docs/Encryption.vue'
 import AuditTrail from '../views/docs/AuditTrail.vue'
 import GDPR from '../views/docs/GDPR.vue'
 import MultiProcess from '../views/docs/MultiProcess.vue'
+import FullTextSearch from '../views/docs/FullTextSearch.vue'
 
 export const DEFAULT_TITLE = 'BLite – Embedded NoSQL Database for .NET'
-export const DEFAULT_DESC = 'BLite is the high-performance embedded NoSQL database for .NET. Zero-allocation BSON document store with ACID transactions, CDC streams, and spatial indexing — no server, no cloud. Install via NuGet.'
+export const DEFAULT_DESC = 'BLite is an embedded document database for .NET: a BSON store in your process with ACID transactions, LINQ over indexes, CDC streams and full-text search. No server, no cloud. Install via NuGet.'
 
 export const routes: RouteRecordRaw[] = [
     {
@@ -41,7 +42,7 @@ export const routes: RouteRecordRaw[] = [
         component: Home,
         meta: {
             title: 'BLite – Embedded NoSQL Database for .NET | BSON Document Store',
-            description: 'BLite is the fastest embedded NoSQL database for .NET. Zero-allocation BSON document store with ACID transactions, CDC streams, R-Tree spatial indexing and source generators. No cloud, install via NuGet.'
+            description: 'BLite is an embedded document database for .NET. A BSON store in your process with ACID transactions, LINQ over B-tree indexes, full-text, vector and spatial search, and source-generated mappers. Install via NuGet.'
         }
     },
     {
@@ -62,7 +63,7 @@ export const routes: RouteRecordRaw[] = [
                 component: Installation,
                 meta: {
                     title: 'Install BLite – Embedded NoSQL Database for .NET via NuGet',
-                    description: 'Install BLite in your .NET project via NuGet. A single package brings the embedded NoSQL engine, zero-allocation BSON serializer, and compile-time source generators.'
+                    description: 'Install BLite in your .NET project via NuGet. One package brings the embedded engine, the BSON serializer and the compile-time source generators, for net10.0, net11.0 and netstandard2.1.'
                 }
             },
             {
@@ -102,7 +103,7 @@ export const routes: RouteRecordRaw[] = [
                 component: CDC,
                 meta: {
                     title: 'Change Data Capture (CDC) in BLite – Real-Time Document Change Streams',
-                    description: 'Subscribe to transactional document change events in BLite. Zero-allocation, event-driven CDC with 1000+ concurrent subscribers — events fire only after a successful commit.'
+                    description: 'Subscribe to transactional document change events in BLite. Watch() on any collection returns an IObservable of inserts, updates and deletes; events fire only after a successful commit.'
                 }
             },
             {
@@ -110,7 +111,7 @@ export const routes: RouteRecordRaw[] = [
                 component: Spatial,
                 meta: {
                     title: 'Geospatial Indexing in BLite – R-Tree, Bounding Box & Proximity Search',
-                    description: 'BLite includes a built-in zero-allocation R-Tree for geospatial queries. Search by bounding box or Haversine radius directly from LINQ — no external plugins needed.'
+                    description: 'BLite includes an R-tree for geospatial queries. Search by bounding box or Haversine radius from LINQ, with Near covering the antimeridian and the poles.'
                 }
             },
             {
@@ -134,7 +135,7 @@ export const routes: RouteRecordRaw[] = [
                 component: Benchmarks,
                 meta: {
                     title: 'BLite vs LiteDB vs SQLite – Embedded NoSQL .NET Benchmarks',
-                    description: 'Benchmark results comparing BLite against LiteDB and SQLite+JSON. See why BLite is the fastest embedded NoSQL database for .NET 10 — throughput, latency, and zero allocations.'
+                    description: 'Benchmark results comparing BLite against LiteDB and SQLite+JSON. Throughput, latency and allocations measured with BenchmarkDotNet, with the hardware and versions used.'
                 }
             },
             {
@@ -182,7 +183,7 @@ export const routes: RouteRecordRaw[] = [
                 component: Encryption,
                 meta: {
                     title: 'Encryption at Rest in BLite – AES-256-GCM Per-Page Encryption',
-                    description: 'BLite 5.0.0 adds AES-256-GCM authenticated encryption at rest. Every database page is encrypted before being written to disk. Transparent to application code, hardware-accelerated, pluggable via IBLiteCryptoProvider.'
+                    description: 'BLite 5.0.0 adds AES-256-GCM authenticated encryption at rest. Every database page is encrypted before being written to disk, transparently to application code, pluggable via IBLiteCryptoProvider.'
                 }
             },
             {
@@ -202,6 +203,14 @@ export const routes: RouteRecordRaw[] = [
                 }
             },
             {
+                path: 'full-text-search',
+                component: FullTextSearch,
+                meta: {
+                    title: 'Full-Text Search in BLite – BM25 Ranking on Embedded .NET Collections',
+                    description: 'Add a full-text index to a string property in BLite and search it with BM25 ranking: accent- and case-insensitive terms, FullTextMatch in LINQ, FullTextSearchAsync on typed and schema-less collections.'
+                }
+            },
+            {
                 path: 'multi-process',
                 component: MultiProcess,
                 meta: {
@@ -217,7 +226,7 @@ export const routes: RouteRecordRaw[] = [
         component: Comparisons,
         meta: {
             title: 'BLite vs LiteDB vs SQLite – Best Embedded NoSQL Database for .NET',
-            description: 'Side-by-side comparison: BLite vs LiteDB, SQLite, and RocksDB as embedded NoSQL databases for .NET. Allocation count, throughput, ACID support, API ergonomics and feature set.'
+            description: 'Side-by-side comparison of BLite with LiteDB, SQLite and other embedded databases for .NET. Allocation count, throughput, ACID support, API ergonomics and feature set.'
         }
     },
     {

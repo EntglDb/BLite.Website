@@ -1,450 +1,220 @@
 <template>
   <div class="doc-page">
-    <h1>📡 <span class="title-gradient">Client SDKs</span></h1>
+    <h1>Client SDKs</h1>
     <p class="lead">
-      Official clients for BLite.Server are available for .NET, TypeScript/JavaScript, and Java.
-      All three speak the gRPC protocol and share the same feature surface.
+      The BLite.Server repository contains clients for .NET, TypeScript and Java. All three speak
+      gRPC to port <code>2626</code>; the .NET client is the reference and has the widest coverage.
+      This page describes release 1.0.1.
     </p>
 
     <section>
-      <h2>Feature Matrix</h2>
-      <div class="table-wrapper">
-        <table class="matrix-table">
+      <h2>Packages</h2>
+      <div class="table-wrap">
+        <table>
           <thead>
-            <tr>
-              <th>Feature</th>
-              <th>
-                <div class="sdk-header">
-                  <span class="sdk-icon">🔷</span>
-                  <span>.NET</span>
-                </div>
-              </th>
-              <th>
-                <div class="sdk-header">
-                  <span class="sdk-icon">🟨</span>
-                  <span>TypeScript</span>
-                </div>
-              </th>
-              <th>
-                <div class="sdk-header">
-                  <span class="sdk-icon">☕</span>
-                  <span>Java</span>
-                </div>
-              </th>
-            </tr>
+            <tr><th>Language</th><th>Package</th><th>Published</th></tr>
           </thead>
           <tbody>
-            <tr v-for="row in matrix" :key="row.feature">
-              <td class="feature-col">{{ row.feature }}</td>
-              <td class="check-col"><span :class="cellClass(row.dotnet)">{{ cellIcon(row.dotnet) }}</span></td>
-              <td class="check-col"><span :class="cellClass(row.ts)">{{ cellIcon(row.ts) }}</span></td>
-              <td class="check-col"><span :class="cellClass(row.java)">{{ cellIcon(row.java) }}</span></td>
+            <tr>
+              <td>.NET</td>
+              <td><code>BLite.Client</code> (with <code>BLite.Proto</code>)</td>
+              <td>NuGet, <code>1.0.1</code></td>
+            </tr>
+            <tr>
+              <td>TypeScript / Node.js</td>
+              <td><code>@blite/client</code></td>
+              <td>npm, <code>1.0.1</code></td>
+            </tr>
+            <tr>
+              <td>Java</td>
+              <td><code>io.blite:blite-client-java</code></td>
+              <td>Not on Maven Central; build from <code>src/BLite.Client.Java</code></td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p>The clients are licensed AGPL-3.0, like the server. A Python client is listed in the server's capability matrix as planned.</p>
     </section>
 
     <section>
-      <h2>🔷 .NET — BLite.Client</h2>
-      <p>The official .NET client. Integrates with ASP.NET Core dependency injection and supports strongly-typed BSON serialization via C# source generators.</p>
+      <h2>Feature coverage</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>.NET</th>
+              <th>TypeScript</th>
+              <th>Java</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in matrix" :key="row.feature">
+              <td>{{ row.feature }}</td>
+              <td>{{ row.dotnet }}</td>
+              <td>{{ row.ts }}</td>
+              <td>{{ row.java }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Every client defaults to TLS. The shipped server configuration and the Docker image listen on plain HTTP, so set <code>UseTls = false</code> (or <code>useTls: false</code>) when you connect to them directly.</p>
+    </section>
 
-      <h3>Install</h3>
+    <section>
+      <h2>.NET: BLite.Client</h2>
+      <p>Targets <code>net10.0</code>. Typed collections use mappers generated from your entity classes and support LINQ, pushed down to the server where it can be.</p>
       <pre><code>dotnet add package BLite.Client</code></pre>
 
-      <h3>Quick Start</h3>
+      <h3>Connect and use a schema-less collection</h3>
       <pre><code><span class="keyword">using</span> BLite.Client;
 
-<span class="comment">// Register in DI (ASP.NET Core)</span>
-builder.Services.AddBLiteClient(o =>
+<span class="keyword">await using var</span> client = <span class="keyword">new</span> <span class="type">BLiteClient</span>(<span class="keyword">new</span> <span class="type">BLiteClientOptions</span>
 {
-    o.Host   = <span class="string">"localhost"</span>;
-    o.Port   = <span class="number">2626</span>;
-    o.ApiKey = <span class="string">"your-api-key"</span>;
+    Host   = <span class="string">"localhost"</span>,
+    Port   = <span class="number">2626</span>,
+    ApiKey = <span class="string">"your-api-key"</span>,
+    UseTls = <span class="keyword">false</span>
 });
 
-<span class="comment">// Inject BLiteClient and use it</span>
-<span class="keyword">var</span> client     = sp.GetRequiredService&lt;<span class="type">BLiteClient</span>&gt;();
-<span class="keyword">var</span> collection = client.GetCollection&lt;<span class="type">Order</span>&gt;(<span class="string">"orders"</span>);
+<span class="keyword">var</span> sensors = client.GetDynamicCollection(<span class="string">"sensors"</span>);
 
-<span class="comment">// Insert</span>
-<span class="keyword">var</span> id = await collection.InsertAsync(newOrder);
+<span class="comment">// Field names are registered with the server's key map before use</span>
+<span class="keyword">var</span> doc = <span class="keyword">await</span> sensors.NewDocumentAsync([<span class="string">"name"</span>, <span class="string">"temp"</span>], b => b
+    .AddString(<span class="string">"name"</span>, <span class="string">"room-1"</span>)
+    .AddDouble(<span class="string">"temp"</span>, <span class="number">21.5</span>));
 
-<span class="comment">// Query</span>
-<span class="keyword">var</span> results = await collection.AsQueryable()
-    .Where(o => o.Status == <span class="string">"active"</span>)
-    .OrderByDescending(o => o.CreatedAt)
-    .Take(<span class="number">20</span>)
-    .ToListAsync();</code></pre>
+<span class="keyword">var</span> id = <span class="keyword">await</span> sensors.InsertAsync(doc);</code></pre>
 
-      <div class="sdk-links">
-        <a href="https://www.nuget.org/packages/BLite.Client" target="_blank" class="sdk-link nuget">
-          <span>NuGet ↗</span>
-        </a>
-        <a href="https://github.com/EntglDb/BLite.Server" target="_blank" class="sdk-link github">
-          <span>GitHub ↗</span>
-        </a>
-      </div>
+      <h3>Typed collections</h3>
+      <pre><code><span class="keyword">var</span> users = client.GetDocumentCollection&lt;<span class="type">ObjectId</span>, <span class="type">User</span>&gt;(<span class="keyword">new</span> <span class="type">UserMapper</span>());
+
+<span class="keyword">await</span> users.InsertAsync(<span class="keyword">new</span> <span class="type">User</span> { Id = <span class="type">ObjectId</span>.NewObjectId(), Name = <span class="string">"Alice"</span>, Age = <span class="number">30</span> });
+
+<span class="keyword">var</span> adults = <span class="keyword">await</span> users.AsQueryable()
+    .Where(u => u.Age >= <span class="number">18</span>)
+    .OrderBy(u => u.Name)
+    .ToListAsync();
+
+<span class="comment">// Transactions, key-value store and admin</span>
+<span class="keyword">await using var</span> tx = <span class="keyword">await</span> client.BeginTransactionAsync();
+<span class="keyword">await</span> users.InsertAsync(bob, tx);
+<span class="keyword">await</span> tx.CommitAsync();
+
+<span class="keyword">await</span> client.Kv.SetAsync(<span class="string">"session:abc"</span>, payload);
+<span class="keyword">await</span> client.Admin.ProvisionTenantAsync(<span class="string">"tenant-42"</span>);</code></pre>
+      <p>There is no dependency-injection extension; register <code>BLiteClient</code> as a singleton yourself so the gRPC channel is reused.</p>
+      <p><a href="https://www.nuget.org/packages/BLite.Client" target="_blank" rel="noopener">BLite.Client on NuGet</a></p>
     </section>
 
     <section>
-      <h2>🟨 TypeScript — @blite/client</h2>
-      <p>Built on <code>@grpc/grpc-js</code>. Works in Node.js and server-side environments. Supports both callback and async/await styles.</p>
-
-      <h3>Install</h3>
+      <h2>TypeScript: @blite/client</h2>
+      <p>Built on <code>@grpc/grpc-js</code>, shipped as CommonJS for Node.js. Methods return promises; queries stream through async generators.</p>
       <pre><code>npm install @blite/client</code></pre>
-
-      <h3>Quick Start</h3>
-      <pre><code><span class="keyword">import</span> { <span class="type">BLiteClient</span> } from <span class="string">'@blite/client'</span>;
+      <pre><code><span class="keyword">import</span> { <span class="type">BLiteClient</span> } <span class="keyword">from</span> <span class="string">'@blite/client'</span>;
 
 <span class="keyword">const</span> client = <span class="keyword">new</span> <span class="type">BLiteClient</span>({
   host:   <span class="string">'localhost'</span>,
   port:   <span class="number">2626</span>,
   apiKey: <span class="string">'your-api-key'</span>,
+  useTls: <span class="keyword">false</span>,
 });
 
-<span class="comment">// Insert a document</span>
-<span class="keyword">const</span> id = <span class="keyword">await</span> client.insert(<span class="string">'orders'</span>, {
-  status: <span class="string">'active'</span>,
-  total:  <span class="number">99.95</span>,
-});
+<span class="keyword">const</span> orders = client.getCollection(<span class="string">'orders'</span>);
 
-<span class="comment">// Query with a builder</span>
-<span class="keyword">const</span> results = <span class="keyword">await</span> client
-  .query(<span class="string">'orders'</span>)
-  .where(q => q.eq(<span class="string">'status'</span>, <span class="string">'active'</span>))
-  .orderByDesc(<span class="string">'createdAt'</span>)
+<span class="keyword">const</span> id = <span class="keyword">await</span> orders.insert({ status: <span class="string">'active'</span>, total: <span class="number">99.95</span> });
+
+<span class="keyword">const</span> results = <span class="keyword">await</span> orders.query()
+  .whereEq(<span class="string">'status'</span>, <span class="string">'active'</span>)
+  .orderByDescending(<span class="string">'createdAt'</span>)
   .take(<span class="number">20</span>)
   .toArray();</code></pre>
-
-      <div class="sdk-links">
-        <a href="https://www.npmjs.com/package/@blite/client" target="_blank" class="sdk-link npm">
-          <span>npm ↗</span>
-        </a>
-        <a href="https://github.com/EntglDb/BLite.Server" target="_blank" class="sdk-link github">
-          <span>GitHub ↗</span>
-        </a>
-      </div>
+      <p>Typed access goes through <code>client.getTypedCollection(mapper)</code> with a <code>CollectionMapper</code> you write. <code>client.admin</code> and <code>client.kv</code> expose the admin and key-value APIs.</p>
+      <p><a href="https://www.npmjs.com/package/@blite/client" target="_blank" rel="noopener">@blite/client on npm</a></p>
     </section>
 
     <section>
-      <h2>☕ Java — blite-client-java</h2>
-      <p>Built on <code>grpc-java</code>. Available on Maven Central. Requires Java 21+ (uses sealed interface pattern matching for query builder).</p>
-
-      <h3>Install</h3>
-      <pre><code><span class="comment">&lt;!-- Maven --&gt;</span>
-&lt;<span class="keyword">dependency</span>&gt;
-  &lt;<span class="keyword">groupId</span>&gt;<span class="string">io.blite</span>&lt;/<span class="keyword">groupId</span>&gt;
-  &lt;<span class="keyword">artifactId</span>&gt;<span class="string">blite-client-java</span>&lt;/<span class="keyword">artifactId</span>&gt;
-  &lt;<span class="keyword">version</span>&gt;<span class="string">0.1.4</span>&lt;/<span class="keyword">version</span>&gt;
-&lt;/<span class="keyword">dependency</span>&gt;</code></pre>
-      <pre><code><span class="comment">// Gradle (Kotlin DSL)</span>
-implementation(<span class="string">"io.blite:blite-client-java:0.1.4"</span>)</code></pre>
-
-      <h3>Quick Start</h3>
+      <h2>Java: blite-client-java</h2>
+      <p>Built on <code>grpc-java</code> with a Java 21 toolchain. Calls are blocking, and query results are collected into a list before they are returned.</p>
+      <div class="note-box">
+        <p>The release workflow runs a Maven Central publish job, but no <code>io.blite</code> artifact is listed on Maven Central. Until one is, build the client from <code>src/BLite.Client.Java</code> in the <a href="https://github.com/EntglDb/BLite.Server" target="_blank" rel="noopener">server repository</a>.</p>
+      </div>
       <pre><code><span class="keyword">import</span> io.blite.client.BLiteClient;
 <span class="keyword">import</span> io.blite.client.BLiteClientOptions;
+<span class="keyword">import</span> io.blite.client.bson.BsonId;
 
-<span class="keyword">var</span> options = <span class="keyword">new</span> BLiteClientOptions(<span class="string">"localhost"</span>, <span class="number">2626</span>, <span class="string">"your-api-key"</span>);
-<span class="keyword">try</span> (<span class="keyword">var</span> client = <span class="keyword">new</span> BLiteClient(options)) {
+<span class="keyword">var</span> options = <span class="keyword">new</span> <span class="type">BLiteClientOptions</span>(<span class="string">"localhost"</span>, <span class="number">2626</span>, <span class="string">"your-api-key"</span>, <span class="keyword">false</span>);
 
-    <span class="comment">// Insert</span>
-    Map&lt;String, Object&gt; doc = Map.of(<span class="string">"status"</span>, <span class="string">"active"</span>, <span class="string">"total"</span>, <span class="number">99.95</span>);
-    String id = client.insert(<span class="string">"orders"</span>, doc);
+<span class="keyword">try</span> (<span class="keyword">var</span> client = <span class="keyword">new</span> <span class="type">BLiteClient</span>(options)) {
+    <span class="keyword">var</span> orders = client.getCollection(<span class="string">"orders"</span>);
 
-    <span class="comment">// Query</span>
-    List&lt;Map&lt;String, Object&gt;&gt; results = client
-        .query(<span class="string">"orders"</span>)
-        .where(q -> q.eq(<span class="string">"status"</span>, <span class="string">"active"</span>))
-        .orderByDesc(<span class="string">"createdAt"</span>)
+    <span class="type">BsonId</span> id = orders.insert(Map.of(<span class="string">"status"</span>, <span class="string">"active"</span>, <span class="string">"total"</span>, <span class="number">99.95</span>));
+
+    List&lt;Map&lt;String, Object&gt;&gt; results = orders.query()
+        .whereEq(<span class="string">"status"</span>, <span class="string">"active"</span>)
+        .orderByDescending(<span class="string">"createdAt"</span>)
         .take(<span class="number">20</span>)
         .toList();
 }</code></pre>
 
-      <h3>Spring Boot Integration</h3>
-      <pre><code><span class="comment">// application.yml</span>
-blite:
-  host: <span class="string">localhost</span>
-  port: <span class="number">2626</span>
-  api-key: <span class="string">${BLITE_API_KEY}</span>
-
-<span class="comment">// Auto-configured bean available via @Autowired</span>
-@<span class="type">Autowired</span>
-<span class="keyword">private</span> BLiteClient client;</code></pre>
-
-      <div class="sdk-links">
-        <a href="https://central.sonatype.com/artifact/io.blite/blite-client-java" target="_blank" class="sdk-link maven">
-          <span>Maven Central ↗</span>
-        </a>
-        <a href="https://github.com/EntglDb/BLite.Server" target="_blank" class="sdk-link github">
-          <span>GitHub ↗</span>
-        </a>
-      </div>
+      <h3>Spring Boot</h3>
+      <p>With Spring Boot 3.4 on the classpath, auto-configuration creates a <code>BLiteClient</code> and a <code>BLiteTemplate</code> bean from <code>spring.blite.*</code> properties. Spring Data style repositories are enabled with <code>@EnableBLiteRepositories</code>.</p>
+      <pre><code><span class="comment"># application.yml</span>
+spring:
+  blite:
+    host: <span class="string">localhost</span>
+    port: <span class="number">2626</span>
+    api-key: <span class="string">${BLITE_API_KEY}</span>
+    use-tls: <span class="keyword">false</span></code></pre>
     </section>
 
     <section>
-      <h2>Admin &amp; KV Clients</h2>
-      <p>Each SDK also ships dedicated clients for user management and the key-value store:</p>
-      <table class="info-table">
-        <thead>
-          <tr><th>Client</th><th>.NET</th><th>TypeScript</th><th>Java</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Admin</strong></td>
-            <td><code>BLiteAdminClient</code></td>
-            <td><code>BLiteAdminClient</code></td>
-            <td><code>BLiteAdminClient</code></td>
-          </tr>
-          <tr>
-            <td><strong>Key-Value Store</strong></td>
-            <td><code>BLiteKvStore</code></td>
-            <td><code>BLiteKvStore</code></td>
-            <td><code>BLiteKvStore</code></td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Admin and key-value APIs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>API</th><th>.NET</th><th>TypeScript</th><th>Java</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Admin (users, tenants)</td>
+              <td><code>client.Admin</code> (<code>RemoteAdminClient</code>)</td>
+              <td><code>client.admin</code> (<code>AdminClient</code>)</td>
+              <td><code>client.admin</code> (<code>BLiteAdminClient</code>)</td>
+            </tr>
+            <tr>
+              <td>Key-value store</td>
+              <td><code>client.Kv</code> (<code>RemoteKvStore</code>)</td>
+              <td><code>client.kv</code> (<code>KvStore</code>)</td>
+              <td><code>client.kv</code> (<code>BLiteKvStore</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-type SupportLevel = 'yes' | 'no' | 'partial'
-
 interface MatrixRow {
   feature: string
-  dotnet: SupportLevel
-  ts: SupportLevel
-  java: SupportLevel
+  dotnet: string
+  ts: string
+  java: string
 }
 
 const matrix: MatrixRow[] = [
-  { feature: 'Insert / FindById / Update / Delete',   dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Bulk insert & bulk operations',          dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'BLQL query builder',                     dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Strongly-typed collections',             dotnet: 'yes', ts: 'no',  java: 'no'  },
-  { feature: 'Streaming query results',                dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'ACID transactions',                      dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Key-value store (IBLiteKvStore)',        dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Admin: user management',                 dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Admin: database management',             dotnet: 'yes', ts: 'yes', java: 'yes' },
-  { feature: 'Source-generator BSON mappers',          dotnet: 'yes', ts: 'no',  java: 'no'  },
-  { feature: 'Spring Boot auto-configuration',         dotnet: 'no',  ts: 'no',  java: 'yes' },
-  { feature: 'ASP.NET Core DI integration',            dotnet: 'yes', ts: 'no',  java: 'no'  },
+  { feature: 'Insert, FindById, Update, Delete', dotnet: 'Yes', ts: 'Yes', java: 'Yes' },
+  { feature: 'Bulk insert, update, delete', dotnet: 'Yes', ts: 'Yes', java: 'Yes' },
+  { feature: 'Server-side query (filter, sort, skip, take)', dotnet: 'LINQ and QueryDescriptor', ts: 'Query builder', java: 'Query builder' },
+  { feature: 'Streaming results', dotnet: 'IAsyncEnumerable', ts: 'Async generator', java: 'No, results collected in a list' },
+  { feature: 'Typed collections', dotnet: 'Generated mappers', ts: 'Hand-written mapper', java: 'Spring Data repositories' },
+  { feature: 'Transactions', dotnet: 'Yes', ts: 'Yes', java: 'Yes' },
+  { feature: 'Index management', dotnet: 'Yes', ts: 'Yes', java: 'No' },
+  { feature: 'Vector search', dotnet: 'Yes', ts: 'Yes', java: 'No' },
+  { feature: 'Change streams (Watch)', dotnet: 'Yes', ts: 'Yes', java: 'No' },
+  { feature: 'Key-value store', dotnet: 'Yes', ts: 'Yes', java: 'Yes' },
+  { feature: 'Users and tenants (admin)', dotnet: 'Yes', ts: 'Yes', java: 'Yes' },
+  { feature: 'Framework integration', dotnet: 'None', ts: 'None', java: 'Spring Boot auto-configuration' },
 ]
-
-const cellIcon = (v: SupportLevel) => v === 'yes' ? '✓' : v === 'partial' ? '~' : '–'
-const cellClass = (v: SupportLevel) => ({
-  'check-yes': v === 'yes',
-  'check-partial': v === 'partial',
-  'check-no': v === 'no',
-})
 </script>
-
-<style scoped>
-.doc-page {
-  max-width: 900px;
-}
-
-h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-
-.lead {
-  font-size: 1.2rem;
-  color: var(--text-secondary);
-  margin-bottom: 48px;
-}
-
-section {
-  margin-bottom: 48px;
-}
-
-h2 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: var(--blite-red);
-  border-bottom: 2px solid rgba(231, 76, 60, 0.2);
-  padding-bottom: 8px;
-}
-
-h3 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 24px 0 8px;
-  color: var(--text-primary);
-}
-
-p {
-  margin-bottom: 16px;
-  line-height: 1.7;
-  color: var(--text-secondary);
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  background: rgba(231, 76, 60, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: var(--blite-red);
-}
-
-pre {
-  background: rgba(10, 10, 10, 0.6);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 8px;
-  padding: 20px;
-  overflow-x: auto;
-  margin: 16px 0;
-}
-
-pre code {
-  background: none;
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.comment { color: var(--text-muted); font-style: italic; }
-.number { color: #f59e0b; }
-
-/* Feature matrix */
-.table-wrapper {
-  overflow-x: auto;
-  margin: 16px 0;
-}
-
-.matrix-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.matrix-table th {
-  padding: 12px 16px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-  text-align: left;
-}
-
-.sdk-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sdk-icon {
-  font-size: 1.1rem;
-}
-
-.matrix-table td {
-  padding: 10px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.feature-col {
-  min-width: 240px;
-}
-
-.check-col {
-  text-align: center;
-}
-
-.check-yes {
-  color: #22c55e;
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-.check-partial {
-  color: #f59e0b;
-  font-weight: 700;
-}
-
-.check-no {
-  color: var(--text-muted);
-}
-
-.matrix-table tr:hover td {
-  background: rgba(231, 76, 60, 0.03);
-}
-
-/* Info table */
-.info-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-}
-
-.info-table th {
-  text-align: left;
-  padding: 10px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-}
-
-.info-table td {
-  padding: 10px 16px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-/* SDK action links */
-.sdk-links {
-  display: flex;
-  gap: 10px;
-  margin: 20px 0 8px;
-  flex-wrap: wrap;
-}
-
-.sdk-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: all 0.2s ease;
-  text-decoration: none;
-}
-
-.sdk-link.nuget {
-  background: rgba(0, 100, 180, 0.15);
-  border: 1px solid rgba(0, 100, 180, 0.3);
-  color: #60a5fa;
-}
-.sdk-link.npm {
-  background: rgba(204, 51, 0, 0.12);
-  border: 1px solid rgba(204, 51, 0, 0.3);
-  color: #f97316;
-}
-.sdk-link.maven {
-  background: rgba(255, 160, 0, 0.10);
-  border: 1px solid rgba(255, 160, 0, 0.3);
-  color: #fbbf24;
-}
-.sdk-link.github {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: var(--text-secondary);
-}
-.sdk-link:hover {
-  filter: brightness(1.2);
-  transform: translateY(-1px);
-}
-</style>

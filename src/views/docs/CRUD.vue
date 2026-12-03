@@ -1,21 +1,17 @@
 <template>
   <div class="doc-page">
-    <h1>✏️ <span class="title-gradient">CRUD Operations</span></h1>
-    <p class="lead">Learn how to create, read, update, and delete documents in BLite collections.</p>
+    <h1>CRUD operations</h1>
+    <p class="lead">Create, read, update and delete documents in a typed <code>DocumentCollection&lt;TId, T&gt;</code>. The examples use <code>users</code> for <code>db.Users</code> from <router-link to="/docs/getting-started">Getting started</router-link>.</p>
 
     <div class="warning-box">
-      <strong>⚠ v4.0.0 Breaking Change — Async-Only API.</strong>
-      Synchronous CRUD methods (<code>Insert</code>, <code>Update</code>, <code>Delete</code>, <code>FindById</code>,
-      <code>FindAll</code>, <code>Find</code>, <code>InsertBulk</code>, <code>UpdateBulk</code>, <code>DeleteBulk</code>, <code>Count</code>)
-      have been <strong>removed</strong> from <code>DocumentCollection&lt;TId, T&gt;</code> and <code>DynamicCollection</code>.
-      All call sites must use <code>await InsertAsync(…)</code>, <code>await FindByIdAsync(…)</code>, etc.
+      <div class="warning-header">Async only since 4.0.0</div>
+      <p>The synchronous CRUD methods (<code>Insert</code>, <code>Update</code>, <code>Delete</code>, <code>FindById</code>, <code>FindAll</code>, <code>Find</code>, <code>InsertBulk</code>, <code>UpdateBulk</code>, <code>DeleteBulk</code>, <code>Count</code>) were removed from <code>DocumentCollection&lt;TId, T&gt;</code> and <code>DynamicCollection</code>. Use <code>await InsertAsync(…)</code>, <code>await FindByIdAsync(…)</code> and the other async methods.</p>
     </div>
 
     <section>
       <h2>Insert</h2>
-      <p>Add new documents to a collection:</p>
 
-      <h3>Insert</h3>
+      <h3>Insert one</h3>
       <pre><code><span class="keyword">var</span> user = <span class="keyword">new</span> <span class="type">User</span>
 {
     Name = <span class="string">"Alice"</span>,
@@ -23,11 +19,11 @@
     Email = <span class="string">"alice@example.com"</span>
 };
 
-<span class="keyword">await</span> users.InsertAsync(user);
-<span class="comment">// ID is automatically generated and assigned</span>
+<span class="type">ObjectId</span> id = <span class="keyword">await</span> users.InsertAsync(user);
+<span class="comment">// A default key is generated and written back to user.Id</span>
 Console.WriteLine(user.Id);</code></pre>
 
-      <h3>Bulk Insert</h3>
+      <h3>Bulk insert</h3>
       <pre><code><span class="keyword">var</span> batch = <span class="keyword">new</span> <span class="type">List</span>&lt;<span class="type">User</span>&gt;
 {
     <span class="keyword">new</span> <span class="type">User</span> { Name = <span class="string">"Bob"</span>, Age = <span class="number">25</span> },
@@ -35,34 +31,41 @@ Console.WriteLine(user.Id);</code></pre>
     <span class="keyword">new</span> <span class="type">User</span> { Name = <span class="string">"Diana"</span>, Age = <span class="number">28</span> }
 };
 
-<span class="keyword">await</span> users.InsertBulkAsync(batch);</code></pre>
+<span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; ids = <span class="keyword">await</span> users.InsertBulkAsync(batch);</code></pre>
+      <p>Without a transaction argument the whole batch is written and committed in one transaction.</p>
     </section>
 
     <section>
       <h2>Read</h2>
-      
-      <h3>Find by ID</h3>
+
+      <h3>Find by key</h3>
       <pre><code><span class="type">User</span>? user = <span class="keyword">await</span> users.FindByIdAsync(userId, ct);</code></pre>
 
-      <h3>Find All — Async Streaming</h3>
+      <h3>Stream every document</h3>
       <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> user <span class="keyword">in</span> users.FindAllAsync(ct))
 {
     Process(user);
 }</code></pre>
 
-      <h3>Find — Async Predicate Scan</h3>
+      <h3>Stream with a predicate</h3>
+      <p><code>FindAsync</code> takes an expression, so a predicate on an indexed property is served by the index instead of a full scan:</p>
       <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> user <span class="keyword">in</span> users.FindAsync(u => u.Age >= <span class="number">18</span>, ct))
 {
     Console.WriteLine(user.Name);
-}</code></pre>
+}
 
-      <h3>Query with Filter</h3>
+<span class="comment">// First match only; stops reading after one document</span>
+<span class="type">User</span>? first = <span class="keyword">await</span> users.FindOneAsync(u => u.Email == <span class="string">"alice@example.com"</span>, ct);</code></pre>
+
+      <h3>Query with LINQ, synchronously</h3>
       <pre><code><span class="keyword">var</span> adults = users.AsQueryable()
     .Where(u => u.Age >= <span class="number">18</span>)
     .AsEnumerable();</code></pre>
 
-      <h3>Query — Async LINQ</h3>
-      <pre><code><span class="comment">// Materialise to list</span>
+      <h3>Query with LINQ, asynchronously</h3>
+      <pre><code><span class="keyword">using</span> BLite.Core.Query;
+
+<span class="comment">// Materialize to a list</span>
 <span class="type">List</span>&lt;<span class="type">User</span>&gt; adults = <span class="keyword">await</span> users.AsQueryable()
     .Where(u => u.Age >= <span class="number">18</span>)
     .ToListAsync(ct);
@@ -72,87 +75,76 @@ Console.WriteLine(user.Id);</code></pre>
     .FirstOrDefaultAsync(u => u.Name == <span class="string">"Alice"</span>, ct);
 
 <span class="comment">// Aggregates</span>
-<span class="keyword">int</span>  count  = <span class="keyword">await</span> users.AsQueryable().CountAsync(ct);
-<span class="keyword">bool</span> any    = <span class="keyword">await</span> users.AsQueryable().AnyAsync(u => u.Age > <span class="number">60</span>, ct);
-<span class="keyword">bool</span> all    = <span class="keyword">await</span> users.AsQueryable().AllAsync(u => u.Active, ct);
+<span class="keyword">int</span>  count = <span class="keyword">await</span> users.AsQueryable().CountAsync(ct);
+<span class="keyword">bool</span> any   = <span class="keyword">await</span> users.AsQueryable().AnyAsync(u => u.Age > <span class="number">60</span>, ct);
+<span class="keyword">bool</span> all   = <span class="keyword">await</span> users.AsQueryable().AllAsync(u => u.Age >= <span class="number">0</span>, ct);
 
-<span class="comment">// Materialise to array</span>
+<span class="comment">// Materialize to an array</span>
 <span class="type">User</span>[] arr = <span class="keyword">await</span> users.AsQueryable().ToArrayAsync(ct);</code></pre>
     </section>
 
     <section>
       <h2>Update</h2>
 
-      <h3>Update</h3>
-      <pre><code><span class="keyword">var</span> user = <span class="keyword">await</span> users.FindByIdAsync(userId, ct);
-user.Age = <span class="number">31</span>;
-user.Email = <span class="string">"newemail@example.com"</span>;
-
-<span class="keyword">await</span> users.UpdateAsync(user);</code></pre>
-
-      <h3>Upsert (Insert or Update)</h3>
-      <p>
-        <code>UpsertAsync</code> inserts the document if its id is unset or not present in the
-        collection, otherwise it replaces the existing document. It is <strong>not</strong> a
-        <code>FindByIdAsync</code> followed by a separate <code>InsertAsync</code>/<code>UpdateAsync</code> call —
-        it is resolved with a single primary-index lookup inside one transaction, so there is no
-        extra round-trip and no window for another writer to race the check.
-      </p>
-      <pre><code><span class="type">UpsertResult</span>&lt;<span class="type">ObjectId</span>&gt; result = <span class="keyword">await</span> users.UpsertAsync(user);
-
-<span class="keyword">if</span> (result.Inserted)
-    Console.WriteLine(<span class="string">$"created new user {result.Id}"</span>);
-<span class="keyword">else</span>
-    Console.WriteLine(<span class="string">$"replaced existing user {result.Id}"</span>);</code></pre>
-
-      <h3>Bulk Upsert</h3>
-      <pre><code><span class="type">List</span>&lt;<span class="type">UpsertResult</span>&lt;<span class="type">ObjectId</span>&gt;&gt; results = <span class="keyword">await</span> users.UpsertBulkAsync(batch);
-<span class="comment">// each entity resolved independently, in order</span></code></pre>
-
-      <h3>Partial Update</h3>
+      <h3>Update one</h3>
       <pre><code><span class="keyword">var</span> user = <span class="keyword">await</span> users.FindByIdAsync(userId, ct);
 <span class="keyword">if</span> (user != <span class="keyword">null</span>)
 {
-    user.Age += <span class="number">1</span>; <span class="comment">// Increment age</span>
-    <span class="keyword">await</span> users.UpdateAsync(user);
+    user.Age = <span class="number">31</span>;
+    user.Email = <span class="string">"newemail@example.com"</span>;
+
+    <span class="keyword">bool</span> updated = <span class="keyword">await</span> users.UpdateAsync(user);   <span class="comment">// false if no document has that key</span>
 }</code></pre>
+      <p>An update replaces the whole stored document with the entity you pass. To change one field, load the entity, change it and update it, as above.</p>
+
+      <h3>Bulk update</h3>
+      <pre><code><span class="keyword">int</span> updatedCount = <span class="keyword">await</span> users.UpdateBulkAsync(changedUsers);</code></pre>
+
+      <h3>Upsert (insert or replace)</h3>
+      <p><code>UpsertAsync</code> inserts the document if its key is unset or not in the collection, and otherwise replaces the stored document. It resolves this with one primary-index lookup in one transaction, not a <code>FindByIdAsync</code> followed by a separate <code>InsertAsync</code> or <code>UpdateAsync</code>, so another writer cannot slip in between the check and the write.</p>
+      <pre><code><span class="type">UpsertResult</span>&lt;<span class="type">ObjectId</span>&gt; result = <span class="keyword">await</span> users.UpsertAsync(user);
+
+<span class="keyword">if</span> (result.Inserted)
+    Console.WriteLine($<span class="string">"created user {result.Id}"</span>);
+<span class="keyword">else</span>
+    Console.WriteLine($<span class="string">"replaced user {result.Id}"</span>);</code></pre>
+
+      <h3>Bulk upsert</h3>
+      <pre><code><span class="type">List</span>&lt;<span class="type">UpsertResult</span>&lt;<span class="type">ObjectId</span>&gt;&gt; results = <span class="keyword">await</span> users.UpsertBulkAsync(batch);
+<span class="comment">// one result per entity, in input order</span></code></pre>
     </section>
 
     <section>
       <h2>Delete</h2>
 
-      <h3>Delete by ID</h3>
-      <pre><code><span class="keyword">await</span> users.DeleteAsync(userId);</code></pre>
+      <h3>Delete by key</h3>
+      <pre><code><span class="keyword">bool</span> deleted = <span class="keyword">await</span> users.DeleteAsync(userId);   <span class="comment">// false if not found</span></code></pre>
 
-      <h3>Delete Many</h3>
+      <h3>Delete many</h3>
       <pre><code><span class="type">List</span>&lt;<span class="type">ObjectId</span>&gt; toDelete = <span class="keyword">await</span> users.AsQueryable()
     .Where(u => u.Age &lt; <span class="number">18</span>)
     .Select(u => u.Id)
     .ToListAsync(ct);
 
-<span class="keyword">foreach</span> (<span class="keyword">var</span> id <span class="keyword">in</span> toDelete)
-{
-    <span class="keyword">await</span> users.DeleteAsync(id);
-}</code></pre>
+<span class="keyword">int</span> deletedCount = <span class="keyword">await</span> users.DeleteBulkAsync(toDelete);</code></pre>
 
-      <h3>Async Delete</h3>
-      <pre><code><span class="keyword">await</span> users.DeleteAsync(userId);</code></pre>
+      <h3>Delete everything</h3>
+      <pre><code><span class="keyword">int</span> removed = <span class="keyword">await</span> users.TruncateAsync();</code></pre>
     </section>
 
     <section>
       <h2>Validation</h2>
-      <p>BLite respects DataAnnotations attributes automatically:</p>
+      <p>The generated mapper checks these Data Annotations when it serializes an entity: <code>[Required]</code>, <code>[StringLength]</code> (with <code>MinimumLength</code>), <code>[MaxLength]</code>, <code>[MinLength]</code> and <code>[Range]</code>. A violation throws <code>System.ComponentModel.DataAnnotations.ValidationException</code>.</p>
       <pre><code><span class="keyword">public class</span> <span class="type">User</span>
 {
+    <span class="keyword">public</span> <span class="type">ObjectId</span> Id { <span class="keyword">get</span>; <span class="keyword">set</span>; }
+
     [<span class="type">Required</span>]
     [<span class="type">StringLength</span>(<span class="number">100</span>, MinimumLength = <span class="number">2</span>)]
-    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
+    <span class="keyword">public string</span> Name { <span class="keyword">get</span>; <span class="keyword">set</span>; } = <span class="string">""</span>;
+
     [<span class="type">Range</span>(<span class="number">0</span>, <span class="number">150</span>)]
     <span class="keyword">public int</span> Age { <span class="keyword">get</span>; <span class="keyword">set</span>; }
-    
-    [<span class="type">EmailAddress</span>]
-    <span class="keyword">public string</span> Email { <span class="keyword">get</span>; <span class="keyword">set</span>; }
 }
 
 <span class="keyword">try</span>
@@ -163,38 +155,18 @@ user.Email = <span class="string">"newemail@example.com"</span>;
 {
     Console.WriteLine(ex.Message);
 }</code></pre>
+      <p>Errors the engine detects, such as a duplicate primary or unique key or a document that is too large, throw <code>BLiteValidationException</code> instead. How each kind of failure affects an explicit transaction is described in <router-link to="/docs/transactions">Transactions</router-link>.</p>
     </section>
 
     <section>
-      <h2>Best Practices</h2>
+      <h2>Best practices</h2>
       <ul>
-        <li>✅ Use <strong>async methods</strong> for better scalability — <code>FindByIdAsync</code>, <code>FindAllAsync</code>, <code>ToListAsync</code></li>
-        <li>✅ Wrap writes in <strong>transactions</strong> for consistency</li>
-        <li>✅ Use <strong>bulk operations</strong> for large datasets</li>
-        <li>✅ Leverage <strong>validation attributes</strong> for data integrity</li>
-        <li>⚠️ Avoid round-trips — batch related operations</li>
-        <li>🔌 Need schema-less queries? See <router-link to="/docs/dynamic-api">Schema-less API (BLiteEngine)</router-link></li>
+        <li>Stream large results with <code>FindAllAsync</code>, <code>FindAsync</code> or <code>AsAsyncEnumerable</code> instead of materializing them.</li>
+        <li>Use the bulk methods for many documents: one call takes the collection lock and commits once.</li>
+        <li>Put writes that must succeed or fail together in one explicit transaction.</li>
+        <li>Use validation attributes for rules that must hold for every stored document.</li>
+        <li>For documents without a compile-time type, see <router-link to="/docs/dynamic-api">Schema-less API (BLiteEngine)</router-link>.</li>
       </ul>
     </section>
   </div>
 </template>
-
-<style scoped>
-.doc-page { max-width: 800px; }
-h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
-.lead { font-size: 1.2rem; color: var(--text-secondary); margin-bottom: 48px; line-height: 1.7; }
-section { margin-bottom: 48px; }
-h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; color: var(--blite-red); border-bottom: 2px solid rgba(231, 76, 60, 0.2); padding-bottom: 8px; }
-h3 { font-size: 1.3rem; font-weight: 600; margin: 24px 0 12px; }
-p { margin-bottom: 16px; line-height: 1.7; color: var(--text-secondary); }
-ul { margin: 16px 0; padding-left: 24px; }
-li { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.6; }
-code { font-family: var(--font-mono); font-size: 0.9rem; background: rgba(231, 76, 60, 0.1); padding: 2px 6px; border-radius: 4px; color: var(--blite-red); }
-pre { background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(231, 76, 60, 0.2); border-radius: 8px; padding: 20px; overflow-x: auto; margin: 16px 0; }
-pre code { background: none; padding: 0; color: var(--text-secondary); }
-.keyword { color: var(--blite-red); }
-.type { color: #06b6d4; }
-.string { color: #a1a1aa; }
-.number { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-</style>

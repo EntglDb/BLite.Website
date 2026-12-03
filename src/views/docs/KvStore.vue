@@ -1,59 +1,69 @@
 ﻿<template>
     <div class="doc-page">
-        <h1>🗝️ <span class="title-gradient">Embedded Key-Value Store</span></h1>
+        <h1>Embedded key-value store</h1>
         <p class="lead">
-            BLite 3.2.0 ships a persistent
-            <strong>key-value store co-located in the same database file</strong>
-            — no extra process, no extra file, no separate daemon. Access it via
-            <code>IBLiteKvStore</code> on any <code>BLiteEngine</code> or
-            <code>DocumentDbContext</code>.
+            A persistent key-value store kept in the same database file as
+            your collections: no extra process and no extra file. Reach it
+            through <code>IBLiteKvStore</code> on any <code>BLiteEngine</code>
+            or <code>DocumentDbContext</code>.
         </p>
 
         <div class="info-box">
-            <div class="info-header">📌 How it works</div>
+            <div class="info-header">How it works</div>
             <p>
-                The KV engine uses a dedicated <code>PageType.KeyValue = 13</code> page chain stored alongside
-                your document collections. A compact in-memory index is rebuilt
-                at startup and keeps all lookups O(1). Writes, deletes, and
-                batch operations are serialized through a single write lock —
-                ACID-safe without blocking concurrent document reads.
+                Entries live in a chain of <code>PageType.KeyValue</code>
+                (13) pages next to your collections. An in-memory hash index,
+                rebuilt when the database opens, maps each key to its page
+                and slot, so a lookup reads one page. Writes take a write lock
+                of their own, separate from the document collections.
+            </p>
+            <p>
+                KV writes go straight to the page file: they do not pass
+                through the WAL and do not take part in document
+                transactions.
             </p>
         </div>
 
         <section>
             <h2>Installation</h2>
             <p>
-                The KV store is built into <code>BLite.Core</code> — no extra
-                NuGet package required.
+                The KV store is part of <code>BLite.Core</code>; no extra
+                package is needed.
             </p>
             <pre><code>dotnet add package BLite</code></pre>
         </section>
 
         <section>
-            <h2>Basic Usage</h2>
-            <pre><code><span class="keyword">using</span> BLite.Core;
+            <h2>Basic usage</h2>
+            <pre><code><span class="keyword">using</span> System.Text;
+<span class="keyword">using</span> BLite.Core;
 <span class="keyword">using</span> BLite.Core.KeyValue;
 
 <span class="keyword">using var</span> engine = <span class="keyword">new</span> <span class="type">BLiteEngine</span>(<span class="string">"data.db"</span>);
 <span class="type">IBLiteKvStore</span> kv = engine.KvStore;
 
-<span class="comment">// Write — optional TTL per entry</span>
-kv.Set(<span class="string">"session:abc"</span>, Encoding.UTF8.GetBytes(<span class="string">"payload"</span>), <span class="type">TimeSpan</span>.FromHours(<span class="number">1</span>));
+<span class="comment">// Write, with an optional TTL per entry</span>
+kv.Set(<span class="string">"session:abc"</span>, <span class="type">Encoding</span>.UTF8.GetBytes(<span class="string">"payload"</span>), <span class="type">TimeSpan</span>.FromHours(<span class="number">1</span>));
 
-<span class="comment">// Read — returns null if absent or expired</span>
+<span class="comment">// Read: null when absent or expired</span>
 <span class="keyword">byte</span>[]? value = kv.Get(<span class="string">"session:abc"</span>);
 
-<span class="comment">// Check / Delete</span>
-<span class="keyword">bool</span> exists = kv.Exists(<span class="string">"session:abc"</span>);
-kv.Delete(<span class="string">"session:abc"</span>);
+<span class="comment">// Check and delete</span>
+<span class="keyword">bool</span> exists  = kv.Exists(<span class="string">"session:abc"</span>);
+<span class="keyword">bool</span> removed = kv.Delete(<span class="string">"session:abc"</span>);
 
-<span class="comment">// Extend the expiry without rewriting the value</span>
-kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpan</span>.FromHours(<span class="number">2</span>));</code></pre>
+<span class="comment">// Extend the expiry without rewriting the value (false if absent or expired)</span>
+<span class="keyword">bool</span> refreshed = kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpan</span>.FromHours(<span class="number">2</span>));</code></pre>
+            <p>
+                Keys are strings of at most 255 UTF-8 bytes. A value must fit
+                in one page together with its key; a larger one throws
+                <code>InvalidOperationException</code>.
+            </p>
         </section>
 
         <section>
-            <h2>Prefix Scan</h2>
-            <pre><code><span class="comment">// All keys starting with "session:"</span>
+            <h2>Prefix scan</h2>
+            <pre><code><span class="comment">// Keys starting with "session:" (ordinal, case-sensitive)</span>
 <span class="type">IEnumerable</span>&lt;<span class="keyword">string</span>&gt; sessionKeys = kv.ScanKeys(<span class="string">"session:"</span>);
 
 <span class="comment">// Every key in the store</span>
@@ -61,17 +71,24 @@ kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpa
         </section>
 
         <section>
-            <h2>Atomic Batches</h2>
+            <h2>Batches</h2>
             <p>
-                <code>Batch()</code> groups multiple set/delete operations under
-                a <strong>single lock acquisition</strong>. All operations
-                succeed or none do.
+                <code>Batch()</code> collects set and delete operations and
+                runs them under one acquisition of the KV write lock, so no
+                other KV write lands between them.
             </p>
             <pre><code><span class="keyword">int</span> applied = kv.Batch()
     .Set(<span class="string">"k1"</span>, data1)
     .Set(<span class="string">"k2"</span>, data2, <span class="type">TimeSpan</span>.FromMinutes(<span class="number">30</span>))
     .Delete(<span class="string">"k3"</span>)
-    .Execute();   <span class="comment">// returns number of operations applied</span></code></pre>
+    .Execute();   <span class="comment">// operations with a visible effect; deleting a missing key counts 0</span></code></pre>
+            <div class="note-box">
+                <p>
+                    A batch is not a transaction. If an operation throws, for
+                    example a value too large for a page, the operations
+                    before it stay applied.
+                </p>
+            </div>
         </section>
 
         <section>
@@ -82,8 +99,8 @@ kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpa
             </p>
             <pre><code><span class="keyword">var</span> kvOptions = <span class="keyword">new</span> <span class="type">BLiteKvOptions</span>
 {
-    DefaultTtl         = <span class="type">TimeSpan</span>.FromDays(<span class="number">1</span>),  <span class="comment">// applied when no explicit TTL is given</span>
-    PurgeExpiredOnOpen = <span class="keyword">true</span>               <span class="comment">// sweep on startup</span>
+    DefaultTtl         = <span class="type">TimeSpan</span>.FromDays(<span class="number">1</span>),  <span class="comment">// used when Set gets no TTL; default null = never expires</span>
+    PurgeExpiredOnOpen = <span class="keyword">true</span>                <span class="comment">// run PurgeExpired() on open; default false</span>
 };
 
 <span class="comment">// With BLiteEngine</span>
@@ -91,6 +108,11 @@ kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpa
 
 <span class="comment">// With DocumentDbContext</span>
 <span class="keyword">using var</span> db = <span class="keyword">new</span> <span class="type">MyDbContext</span>(<span class="string">"app.db"</span>, kvOptions);</code></pre>
+            <p>
+                The same options object also carries
+                <code>DefaultGdprMode</code>; see
+                <router-link to="/docs/gdpr">GDPR</router-link>.
+            </p>
         </section>
 
         <section>
@@ -104,27 +126,30 @@ kv.Refresh(<span class="string">"session:abc"</span>, <span class="type">TimeSpa
 }
 
 <span class="keyword">using var</span> db = <span class="keyword">new</span> <span class="type">MyDbContext</span>(<span class="string">"app.db"</span>);
-db.KvStore.Set(<span class="string">"last-sync"</span>, BitConverter.GetBytes(<span class="type">DateTime</span>.UtcNow.Ticks));</code></pre>
+db.KvStore.Set(<span class="string">"last-sync"</span>, <span class="type">BitConverter</span>.GetBytes(<span class="type">DateTime</span>.UtcNow.Ticks));</code></pre>
         </section>
 
         <section>
-            <h2>Purge Expired Entries</h2>
+            <h2>Purge expired entries</h2>
             <p>
-                Expired entries are soft-deleted on first access, so reads never
-                return stale data.
-                <code>PurgeExpired()</code> does a full-page sweep and reclaims
-                wasted disk space.
+                Expiry is lazy: an expired entry is dropped the first time it
+                is read, so reads never return it. Deleted and expired entries
+                still take space on their pages until
+                <code>PurgeExpired()</code> sweeps them and rebuilds the
+                index.
             </p>
             <pre><code><span class="keyword">int</span> removed = kv.PurgeExpired();</code></pre>
         </section>
 
         <section>
-            <h2>BLite.Caching — IDistributedCache</h2>
+            <h2>BLite.Caching: IDistributedCache</h2>
             <p>
-                <code>BLite.Caching</code> wraps the embedded KV store as a
-                fully compliant <code>IDistributedCache</code>. Drop it in
-                anywhere you would use Redis or SQL Server cache — zero external
-                dependencies.
+                <code>BLite.Caching</code> implements
+                <code>IDistributedCache</code> on top of the KV store, for
+                code that would otherwise use Redis or the SQL Server cache.
+                It targets <code>net10.0</code>, <code>net11.0</code> and
+                <code>netstandard2.1</code> (since 5.4.0; earlier versions
+                targeted <code>net8.0</code>).
             </p>
             <pre><code>dotnet add package BLite.Caching</code></pre>
 
@@ -132,27 +157,42 @@ db.KvStore.Set(<span class="string">"last-sync"</span>, BitConverter.GetBytes(<s
             <pre><code><span class="comment">// Program.cs</span>
 builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>);
 
-<span class="comment">// With options</span>
+<span class="comment">// With KV options</span>
 builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>, <span class="keyword">new</span> <span class="type">BLiteKvOptions</span>
 {
     DefaultTtl         = <span class="type">TimeSpan</span>.FromMinutes(<span class="number">30</span>),
     PurgeExpiredOnOpen = <span class="keyword">true</span>
+});
+
+<span class="comment">// Or configure BLiteDistributedCacheOptions</span>
+builder.Services.AddBLiteDistributedCache(o =&gt;
+{
+    o.DatabasePath = <span class="string">"cache.db"</span>;   <span class="comment">// default "blite-cache.db"</span>
+    o.KvOptions    = <span class="keyword">new</span> <span class="type">BLiteKvOptions</span> { PurgeExpiredOnOpen = <span class="keyword">true</span> };
 });</code></pre>
+            <p>
+                The registration creates a dedicated singleton
+                <code>BLiteEngine</code> for the cache file, disposed with the
+                container, and registers <code>IBLiteKvStore</code>,
+                <code>IBLiteCache</code> and <code>IDistributedCache</code>.
+            </p>
 
             <h3>Standard IDistributedCache</h3>
-            <pre><code><span class="comment">// Inject IDistributedCache — works with any existing caching code</span>
+            <pre><code><span class="comment">// Inject IDistributedCache: existing caching code works unchanged</span>
 <span class="keyword">await</span> cache.SetStringAsync(<span class="string">"key"</span>, <span class="string">"value"</span>, <span class="keyword">new</span> <span class="type">DistributedCacheEntryOptions</span>
 {
     SlidingExpiration = <span class="type">TimeSpan</span>.FromMinutes(<span class="number">20</span>)
 });
+
 <span class="keyword">string</span>? value = <span class="keyword">await</span> cache.GetStringAsync(<span class="string">"key"</span>);</code></pre>
 
             <h3>Typed helpers (IBLiteCache)</h3>
             <p>
-                Inject <code>IBLiteCache</code> for typed get/set via
-                <code>System.Text.Json</code> and a thundering-herd-safe
-                <code>GetOrSetAsync</code> backed by per-key
-                <code>SemaphoreSlim</code>.
+                <code>IBLiteCache</code> extends <code>IDistributedCache</code>
+                with typed get and set, serialized with
+                <code>System.Text.Json</code>, and a <code>GetOrSetAsync</code>
+                that takes a per-key <code>SemaphoreSlim</code>, so concurrent
+                misses on one key run the factory once.
             </p>
             <pre><code><span class="comment">// Typed set</span>
 <span class="keyword">await</span> cache.SetAsync(<span class="string">"user:42"</span>, myUser, <span class="keyword">new</span> <span class="type">DistributedCacheEntryOptions</span>
@@ -163,191 +203,48 @@ builder.Services.AddBLiteDistributedCache(<span class="string">"cache.db"</span>
 <span class="comment">// Typed get</span>
 <span class="type">User</span>? user = <span class="keyword">await</span> cache.GetAsync&lt;<span class="type">User</span>&gt;(<span class="string">"user:42"</span>);
 
-<span class="comment">// GetOrSet — stampede-safe factory</span>
-<span class="type">User</span> user = <span class="keyword">await</span> cache.GetOrSetAsync&lt;<span class="type">User</span>&gt;(<span class="string">"user:42"</span>,
-    factory: <span class="keyword">async</span> ct =&gt; <span class="keyword">await</span> db.LoadUserAsync(<span class="number">42</span>, ct),
+<span class="comment">// Get, or create and store on a miss</span>
+<span class="type">User</span> loaded = <span class="keyword">await</span> cache.GetOrSetAsync(<span class="string">"user:42"</span>,
+    factory: () =&gt; db.LoadUserAsync(<span class="number">42</span>),
     options: <span class="keyword">new</span> <span class="type">DistributedCacheEntryOptions</span>
     {
         SlidingExpiration = <span class="type">TimeSpan</span>.FromMinutes(<span class="number">20</span>)
     });</code></pre>
-
-            <div class="info-box">
-                <div class="info-header">📌 Note</div>
-                <p>
-                    <code>IBLiteCache</code> is a superset of
-                    <code>IDistributedCache</code>. The same
-                    <code>AddBLiteDistributedCache()</code> registration
-                    satisfies both interfaces — inject whichever fits your code.
-                </p>
-            </div>
+            <p>
+                The typed helpers require a reference type
+                (<code>where T : class</code>).
+            </p>
         </section>
 
         <section>
             <h2>BLite Studio</h2>
             <p>
-                The <strong>Key-Value Store</strong> panel in BLite Studio lets
-                you browse, inspect, create, and delete entries without writing
-                code. A <em>Purge Expired</em> button reclaims disk space on
-                demand.
+                The <strong>Key-Value Store</strong> panel in BLite Studio
+                lists, shows, creates and deletes entries, and has a
+                <em>Purge Expired</em> button that runs
+                <code>PurgeExpired()</code>.
             </p>
         </section>
 
         <section>
-            <h2>API Reference</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Method</th>
-                        <th>Description</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>Get(key)</code></td>
-                        <td>Returns the raw bytes for <em>key</em>, or <code>null</code> if absent or expired.</td>
-                    </tr>
-                    <tr>
-                        <td><code>Set(key, value, ttl?)</code></td>
-                        <td>Writes a value. Optional TTL overrides <code>BLiteKvOptions.DefaultTtl</code>.</td>
-                    </tr>
-                    <tr>
-                        <td><code>Delete(key)</code></td>
-                        <td>Removes the entry. Returns <code>true</code> if found.</td>
-                    </tr>
-                    <tr>
-                        <td><code>Exists(key)</code></td>
-                        <td>Returns <code>true</code> if the key exists and has not expired.</td>
-                    </tr>
-                    <tr>
-                        <td><code>Refresh(key, ttl)</code></td>
-                        <td>Extends the expiry without rewriting the value.</td>
-                    </tr>
-                    <tr>
-                        <td><code>ScanKeys(prefix="")</code></td>
-                        <td>Enumerates all live keys with the given prefix.</td>
-                    </tr>
-                    <tr>
-                        <td><code>PurgeExpired()</code></td>
-                        <td>Reclaims storage used by expired entries. Returns count removed.</td>
-                    </tr>
-                    <tr>
-                        <td><code>Batch()</code></td>
-                        <td>Returns a <code>KvBatch</code> builder for atomic multi-key operations.</td>
-                    </tr>
-                </tbody>
-            </table>
+            <h2>API reference</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Method</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>Get(key)</code></td><td>The value bytes, or <code>null</code> if the key is absent or expired</td></tr>
+                        <tr><td><code>Set(key, value, ttl?)</code></td><td>Writes or overwrites a value. A TTL of <code>null</code> uses <code>BLiteKvOptions.DefaultTtl</code></td></tr>
+                        <tr><td><code>Delete(key)</code></td><td>Removes the entry; <code>true</code> if it existed</td></tr>
+                        <tr><td><code>Exists(key)</code></td><td><code>true</code> if the key exists and has not expired</td></tr>
+                        <tr><td><code>Refresh(key, ttl)</code></td><td>Sets a new expiry without rewriting the value; <code>false</code> if absent or expired</td></tr>
+                        <tr><td><code>ScanKeys(prefix = "")</code></td><td>Live keys starting with <code>prefix</code></td></tr>
+                        <tr><td><code>PurgeExpired()</code></td><td>Removes deleted and expired entries from the pages; returns the number purged</td></tr>
+                        <tr><td><code>Batch()</code></td><td>A <code>KvBatch</code> builder: <code>Set</code>, <code>Delete</code>, <code>Execute</code>, <code>Count</code>, <code>Clear</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </div>
 </template>
-
-<style scoped>
-.doc-page {
-    max-width: 800px;
-}
-
-h1 {
-    font-size: 2.5rem;
-    font-weight: 800;
-    margin-bottom: 16px;
-}
-
-.lead {
-    font-size: 1.2rem;
-    color: var(--text-secondary);
-    margin-bottom: 48px;
-    line-height: 1.7;
-}
-
-section {
-    margin-bottom: 48px;
-}
-
-h2 {
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin-bottom: 16px;
-    color: var(--blite-red);
-    border-bottom: 2px solid rgba(231, 76, 60, 0.2);
-    padding-bottom: 8px;
-}
-
-h3 {
-    font-size: 1.3rem;
-    font-weight: 600;
-    margin: 24px 0 12px;
-    color: var(--text-primary);
-}
-
-p {
-    margin-bottom: 16px;
-    line-height: 1.7;
-    color: var(--text-secondary);
-}
-
-pre {
-    background: rgba(10, 10, 10, 0.6);
-    border: 1px solid rgba(231, 76, 60, 0.2);
-    border-radius: 8px;
-    padding: 20px;
-    overflow-x: auto;
-    margin: 16px 0;
-}
-
-code {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: var(--text-secondary);
-}
-
-.keyword { color: var(--blite-red); }
-.type    { color: #06b6d4; }
-.string  { color: #a1a1aa; }
-.number  { color: #06b6d4; }
-.comment { color: #52525b; font-style: italic; }
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 16px 0;
-}
-
-th, td {
-    padding: 12px;
-    text-align: left;
-    border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-}
-
-th {
-    color: var(--blite-red);
-    font-weight: 600;
-}
-
-td {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-}
-
-.info-box {
-    background: rgba(231, 76, 60, 0.05);
-    border: 1px solid rgba(231, 76, 60, 0.2);
-    border-left: 4px solid var(--blite-red);
-    border-radius: 8px;
-    padding: 20px;
-    margin: 24px 0;
-}
-
-.info-header {
-    font-weight: 600;
-    color: var(--blite-red);
-    margin-bottom: 12px;
-    font-size: 1.1rem;
-}
-
-.title-gradient {
-    background: linear-gradient(135deg, var(--blite-red), #ff8a65);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-</style>

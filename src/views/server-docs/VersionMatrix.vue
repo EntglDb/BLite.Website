@@ -1,94 +1,118 @@
 <template>
   <div class="doc-page">
-    <h1>🔗 <span class="title-gradient">Version Matrix</span></h1>
-    <p class="lead">BLite.Server wraps a specific version of BLite (the embedded engine). Use this table to ensure your server build and your embedded engine are compatible.</p>
+    <h1>Version matrix</h1>
+    <p class="lead">Each BLite.Server release is built against one version of the BLite engine and publishes client SDKs with the same version number. This page lists the released combinations.</p>
 
     <section>
-      <h2>BLite.Server ↔ BLite Engine</h2>
-      <table class="matrix-table">
-        <thead>
-          <tr>
-            <th>BLite.Server</th>
-            <th>BLite Engine</th>
-            <th>Status</th>
-            <th>Release Date</th>
-            <th>Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in serverMatrix" :key="row.server">
-            <td><code>{{ row.server }}</code></td>
-            <td><code>{{ row.engine }}</code></td>
-            <td><span :class="['status-badge', `status-${row.status}`]">{{ row.statusLabel }}</span></td>
-            <td class="date-col">{{ row.date }}</td>
-            <td class="notes-col">{{ row.notes }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Server and engine</h2>
+      <p>The engine version is the <code>BLite</code> package reference in <code>src/BLite.Server/BLite.Server.csproj</code> at each release tag. Dates are the GitHub release dates.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>BLite.Server</th>
+              <th>BLite engine</th>
+              <th>Released</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in serverMatrix" :key="row.server">
+              <td class="nowrap"><code>{{ row.server }}</code> <span v-if="row.latest" class="badge">latest</span></td>
+              <td class="nowrap"><code>{{ row.engine }}</code></td>
+              <td class="nowrap offset">{{ row.date }}</td>
+              <td>{{ row.notes }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Releases 0.0.4 to 0.1.6 also referenced the engine source tree next to the server checkout, so their binaries were built from the engine sources of that day; the version shown is the NuGet reference in the project file.</p>
     </section>
 
     <section>
-      <h2>Client SDK Compatibility</h2>
-      <p>
-        All client SDKs target the <strong>gRPC protocol version</strong> defined by the Protobuf contracts in <code>BLite.Proto</code>.
-        A protocol version bump happens only when breaking changes are made to the service definitions or wire format.
-        Minor and patch releases of BLite.Server are always backward-compatible with the same major client SDK version.
-      </p>
-      <table class="matrix-table">
-        <thead>
-          <tr>
-            <th>BLite.Server</th>
-            <th>BLite.Client (.NET)</th>
-            <th>@blite/client (npm)</th>
-            <th>blite-client-java</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in clientMatrix" :key="row.server">
-            <td><code>{{ row.server }}</code></td>
-            <td><code>{{ row.dotnet }}</code></td>
-            <td><code>{{ row.npm }}</code></td>
-            <td><code>{{ row.java }}</code></td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Current engine releases</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>BLite engine</th><th>BLite.Server</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="nowrap"><code>5.4.0</code></td>
+              <td>No server release yet</td>
+            </tr>
+            <tr>
+              <td class="nowrap"><code>5.0.0</code></td>
+              <td>No server release yet. The server repository has an untagged <code>2.0.0</code> commit on its main branch (2026-06-02) that references BLite 5.0.0; it has no GitHub release, Docker image or packages.</td>
+            </tr>
+            <tr>
+              <td class="nowrap"><code>4.1.1</code></td>
+              <td>BLite.Server <code>1.0.1</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Engine features added after 4.1.1, such as encryption at rest, full-text search and WAL sync modes, are not available through any released server.</p>
     </section>
 
     <section>
-      <h2>Runtime Requirements</h2>
-      <table class="info-table">
-        <thead>
-          <tr><th>Component</th><th>Requirement</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>BLite.Server</strong></td>
-            <td>Self-contained binary (no .NET runtime required on host). Bundled .NET 10 runtime.</td>
-          </tr>
-          <tr>
-            <td><strong>BLite.Client (.NET)</strong></td>
-            <td>.NET 8+ or .NET 10. Supports ASP.NET Core dependency injection.</td>
-          </tr>
-          <tr>
-            <td><strong>@blite/client (TypeScript)</strong></td>
-            <td>Node.js 18+. ESM and CommonJS builds included.</td>
-          </tr>
-          <tr>
-            <td><strong>blite-client-java</strong></td>
-            <td>Java 21+. Requires sealed interface pattern matching. Spring Boot 3.x optional.</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2>Client SDKs</h2>
+      <p>The release workflow publishes every client with the server's version number. Use the client version that matches your server.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>BLite.Server</th>
+              <th>BLite.Client (NuGet)</th>
+              <th>@blite/client (npm)</th>
+              <th>io.blite:blite-client-java</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in clientMatrix" :key="row.server">
+              <td class="nowrap"><code>{{ row.server }}</code></td>
+              <td>{{ row.dotnet }}</td>
+              <td>{{ row.npm }}</td>
+              <td>{{ row.java }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The Java client is built and its publish job runs in each release, but no <code>io.blite</code> artifact is listed on Maven Central. Build it from <code>src/BLite.Client.Java</code> in the server repository until it is.</p>
     </section>
 
     <section>
-      <h2>Protocol Versioning</h2>
-      <p>The BLite Server wire protocol follows this stability contract:</p>
-      <ul>
-        <li><strong>Major version (0 → 1):</strong> may include breaking changes to gRPC service definitions, REST path structure, or the BLQL filter serialization format.</li>
-        <li><strong>Minor version (1.0 → 1.1):</strong> additive changes only — new RPC methods, new REST endpoints, new filter operators. Older clients continue to work.</li>
-        <li><strong>Patch version (1.0.0 → 1.0.1):</strong> bug fixes and security patches. No protocol changes.</li>
-      </ul>
+      <h2>Runtime requirements</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Requirement</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>BLite.Server</strong></td>
+              <td>Self-contained <code>linux-x64</code> and <code>win-x64</code> builds that bundle the .NET 10 runtime. The Docker image is <code>linux/amd64</code> only, based on <code>mcr.microsoft.com/dotnet/aspnet:10.0</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>BLite.Client (.NET)</strong></td>
+              <td>Targets <code>net10.0</code> only.</td>
+            </tr>
+            <tr>
+              <td><strong>@blite/client</strong></td>
+              <td>Node.js, CommonJS build (ES2020). The package declares no minimum Node.js version.</td>
+            </tr>
+            <tr>
+              <td><strong>blite-client-java</strong></td>
+              <td>Java 21 toolchain. Spring Boot 3.4 auto-configuration is optional.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Compatibility policy</h2>
+      <p>BLite.Server does not publish a wire-compatibility policy. The gRPC contracts live in the <code>blite.v1</code> protobuf package, and 1.0.0 was marked as a breaking release in the changelog. Run a client with the same version as the server and test before upgrading either one.</p>
     </section>
   </div>
 </template>
@@ -97,10 +121,9 @@
 interface ServerRow {
   server: string
   engine: string
-  status: 'preview' | 'stable' | 'deprecated'
-  statusLabel: string
   date: string
   notes: string
+  latest?: boolean
 }
 
 interface ClientRow {
@@ -112,228 +135,80 @@ interface ClientRow {
 
 const serverMatrix: ServerRow[] = [
   {
-    server: '2.0.0',
-    engine: '5.0.2',
-    status: 'stable',
-    statusLabel: 'Stable',
-    date: '2026-06-08',
-    notes: 'Current stable release. BLite 5.0.2: patch release — Italian locale strings replaced with English in Studio UI. Includes all features from 5.0.0: AES-256-GCM encryption at rest, Audit Trail (IBLiteAuditSink, BLiteMetrics, OTel), full GDPR toolkit ([PersonalData], subject export, GdprMode.Strict), generalized retention policies, VacuumAsync, multi-process WAL. New REST endpoints: /gdpr/inspect, /gdpr/export-subject, /metrics, /vacuum. New Studio GDPR page.'
-  },
-  {
     server: '1.0.1',
-    engine: '4.4.0',
-    status: 'stable',
-    statusLabel: 'Stable',
-    date: '2026-04-23',
-    notes: 'Current stable release. Pairs with BLite 4.4.0: Blazor WASM support (OPFS + IndexedDB backends), AOT-safe query pipeline, caller-owned transactions (ITransaction), built-in metrics subsystem, ValueTask migration, generated filter classes, persistent free-space index.',
+    engine: '4.1.1',
+    date: '2026-04-03',
+    latest: true,
+    notes: 'Engine 4.1.1 (async-only CRUD API). Async I/O, zero-copy gRPC responses, HTTP/2 tuning and index seeks in the query executor.',
   },
   {
     server: '1.0.0',
-    engine: '4.0.x',
-    status: 'deprecated',
-    statusLabel: 'Deprecated',
+    engine: '3.8.0',
     date: '2026-03-23',
-    notes: 'GA release. Async-only CRUD API (BLite 4.0 breaking change). Server metrics dashboard with sparkline charts, hit/miss cache counters, active transaction snapshots.',
+    notes: 'Studio server metrics dashboard with sparkline charts. Marked as a breaking release.',
   },
   {
-    server: '0.3.3',
+    server: '0.3.3 – 0.3.4',
     engine: '3.8.0',
-    status: 'preview',
-    statusLabel: 'Preview',
     date: '2026-03-23',
-    notes: 'BLiteSession — per-connection isolated transactions. Multi-file storage layout (PageFileConfig.Server). BLiteMigration: bidirectional single↔multi-file migration.',
+    notes: 'Engine 3.8.0. 0.3.4 installs CA certificates in the Docker image so the license hub heartbeat can connect.',
+  },
+  {
+    server: '0.3.1 – 0.3.2',
+    engine: '3.8.0-preview.3',
+    date: '2026-03-22 – 23',
+    notes: 'Engine preview update.',
+  },
+  {
+    server: '0.3.0',
+    engine: '3.8.0-preview.1',
+    date: '2026-03-22',
+    notes: 'Per-transaction BLiteSession and the multi-file storage layout.',
   },
   {
     server: '0.2.1',
     engine: '3.7.0',
-    status: 'deprecated',
-    statusLabel: 'Deprecated',
     date: '2026-03-17',
-    notes: 'OLAP aggregation pipeline, Top-N index-assisted queries, GroupBy & Range predicates.',
+    notes: 'Engine 3.7.0.',
   },
   {
-    server: '0.1.4',
-    engine: '3.7.0',
-    status: 'deprecated',
-    statusLabel: 'Deprecated',
-    date: '2026-03-13',
-    notes: 'Initial public preview. gRPC, REST, Studio, multi-tenant, BLQL, Transactions, KV Store.',
+    server: '0.2.0',
+    engine: '3.6.6',
+    date: '2026-03-16',
+    notes: 'Restrictions driven by the license hub heartbeat and by a missing AGPL source URL.',
+  },
+  {
+    server: '0.1.7',
+    engine: '3.6.6',
+    date: '2026-03-15',
+    notes: 'Project reference fixes.',
+  },
+  {
+    server: '0.1.0 – 0.1.6',
+    engine: '3.6.4',
+    date: '2026-03-13 – 15',
+    notes: 'First 0.1 releases: gRPC, REST, Studio, multi-tenancy, transactions, key-value store.',
+  },
+  {
+    server: '0.0.4 – 0.0.5',
+    engine: '3.4.2',
+    date: '2026-03-10 – 11',
+    notes: 'Early releases.',
   },
 ]
 
 const clientMatrix: ClientRow[] = [
-  { server: '2.0.0', dotnet: '2.0.x', npm: '2.0.x', java: '2.0.x' },
-  { server: '1.0.1', dotnet: '1.0.x', npm: '1.0.x', java: '1.0.x' },
-  { server: '1.0.x', dotnet: '1.0.x', npm: '1.0.x', java: '1.0.x' },
-  { server: '0.3.x', dotnet: '0.3.x', npm: '0.3.x', java: '0.3.x' },
-  { server: '0.2.x', dotnet: '0.2.x', npm: '0.2.x', java: '0.2.x' },
-  { server: '0.1.x', dotnet: '0.1.x', npm: '0.1.x', java: '0.1.x' },
+  { server: '1.0.1', dotnet: '1.0.1', npm: '1.0.1', java: 'Not on Maven Central' },
+  { server: '1.0.0', dotnet: '1.0.0', npm: '1.0.0', java: 'Not on Maven Central' },
+  { server: '0.3.0 – 0.3.4', dotnet: 'Same version', npm: 'Same version', java: 'Not on Maven Central' },
+  { server: '0.2.0 – 0.2.1', dotnet: 'Same version', npm: 'Same version', java: 'Not on Maven Central' },
+  { server: '0.1.4 – 0.1.7', dotnet: 'Same version', npm: 'Same version', java: 'Not on Maven Central' },
+  { server: '0.1.0 – 0.1.1', dotnet: 'Not published', npm: 'Not published', java: 'Not on Maven Central' },
 ]
 </script>
 
 <style scoped>
-.doc-page {
-  max-width: 900px;
-}
-
-h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-
-.lead {
-  font-size: 1.2rem;
-  color: var(--text-secondary);
-  margin-bottom: 48px;
-}
-
-section {
-  margin-bottom: 48px;
-}
-
-h2 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: var(--blite-red);
-  border-bottom: 2px solid rgba(231, 76, 60, 0.2);
-  padding-bottom: 8px;
-}
-
-p {
-  margin-bottom: 16px;
-  line-height: 1.7;
-  color: var(--text-secondary);
-}
-
-ul {
-  margin: 16px 0;
-  padding-left: 24px;
-}
-
-li {
-  margin-bottom: 8px;
-  color: var(--text-secondary);
-}
-
-li strong {
-  color: var(--text-primary);
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  background: rgba(231, 76, 60, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: var(--blite-red);
-}
-
-.matrix-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-}
-
-.matrix-table th {
-  text-align: left;
-  padding: 10px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-}
-
-.matrix-table td {
-  padding: 12px 16px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  vertical-align: middle;
-}
-
-.matrix-table tr:hover td {
-  background: rgba(231, 76, 60, 0.03);
-}
-
-.date-col {
+.nowrap {
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-}
-
-.notes-col {
-  font-size: 0.88rem;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.status-preview {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-}
-
-.status-stable {
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.10);
-  border: 1px solid rgba(34, 197, 94, 0.25);
-}
-
-.status-deprecated {
-  color: var(--text-muted);
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-}
-
-.info-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-}
-
-.info-table th {
-  text-align: left;
-  padding: 10px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(231, 76, 60, 0.2);
-}
-
-.info-table td {
-  padding: 12px 16px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  vertical-align: top;
-}
-
-.info-table td strong {
-  color: var(--text-primary);
-}
-
-.warning-box {
-  padding: 16px 20px;
-  border-radius: 8px;
-  margin: 24px 0;
-  border-left: 4px solid #f59e0b;
-  background: rgba(245, 158, 11, 0.06);
-  color: var(--text-secondary);
-}
-
-.warning-box strong {
-  color: #f59e0b;
 }
 </style>
