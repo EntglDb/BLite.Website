@@ -39,5 +39,5 @@ const groups: NavGroup[] = [
 </script>
 
 <template>
-  <DocsLayout title="Documentation" note="5.4.0" :groups="groups" />
+  <DocsLayout title="Documentation" note="5.4.1" :groups="groups" />
 </template>

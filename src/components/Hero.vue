@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
 
-const VERSION = '5.4.0'
+const VERSION = '5.4.1'
 
 const results = [
   { id: '6750a1c2e4b0f3', customer: 'Ada', total: '128.40', placed: '2026-11-28' },

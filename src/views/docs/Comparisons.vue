@@ -11,7 +11,7 @@
 
     <section>
       <h2>Feature comparison</h2>
-      <p>BLite values come from the 5.4.0 source and README. Values for the other engines are limited to documented features; a dash means the point is not covered here, so check that project's documentation.</p>
+      <p>BLite values come from the 5.4.1 source and README. Values for the other engines are limited to documented features; a dash means the point is not covered here, so check that project's documentation.</p>
       <div class="table-wrap">
         <table class="matrix">
           <thead>

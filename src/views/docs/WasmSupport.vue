@@ -4,7 +4,7 @@
     <p class="lead">The <code>BLite.Wasm</code> package runs the BLite engine in the browser, with pages stored in OPFS or IndexedDB. Read the known limitations below before relying on it for data you cannot lose.</p>
 
     <div class="warning-box">
-      <div class="warning-header">Known limitations in 5.4.0</div>
+      <div class="warning-header">Known limitations in 5.4.1</div>
       <p>A browser test harness found the defects below. They are open and planned for v6, not for a 5.x release:</p>
       <ul>
         <li>A committed write can be lost on a page reload unless a checkpoint ran first, and past 16 MB of WAL <code>CheckpointAsync</code> does not reliably prevent it (<a href="https://github.com/EntglDb/BLite/issues/289">#289</a>).</li>

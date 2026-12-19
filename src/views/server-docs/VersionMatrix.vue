@@ -38,6 +38,10 @@
           </thead>
           <tbody>
             <tr>
+              <td class="nowrap"><code>5.4.1</code></td>
+              <td>No server release yet</td>
+            </tr>
+            <tr>
               <td class="nowrap"><code>5.4.0</code></td>
               <td>No server release yet</td>
             </tr>

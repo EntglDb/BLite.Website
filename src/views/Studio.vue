@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpRight, Download } from 'lucide-vue-next'
 
-const VERSION = '5.4.0'
+const VERSION = '5.4.1'
 const BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${VERSION}`
 
 const downloads = [
