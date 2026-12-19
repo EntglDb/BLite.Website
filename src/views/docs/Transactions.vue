@@ -361,7 +361,7 @@ session.BeginTransaction();
     DestinationPathPattern = <span class="string">"backups/{databaseName}-{timestampUtc}.blite"</span>
 }, ct);
 Console.WriteLine($<span class="string">"{result.FileCount} files, {result.TotalBytes} bytes, manifest {result.ManifestPath}"</span>);</code></pre>
-      <p>The backup can be opened directly with a new engine. <code>DocumentDbContext</code> does not expose <code>BackupAsync</code> in 5.4.0.</p>
+      <p>The backup can be opened directly with a new engine. <code>DocumentDbContext</code> does not expose <code>BackupAsync</code> in 5.4.1.</p>
       <div class="info-box">
         <div class="info-header">How it works</div>
         <ul>

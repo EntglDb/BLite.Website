@@ -1,7 +1,7 @@
 <template>
   <div class="doc-page">
     <h1>Installation</h1>
-    <p class="lead">BLite ships on NuGet as one package that brings the engine, the BSON serializer and the source generator. Version 5.4.0 targets .NET 10, .NET 11 and .NET Standard 2.1.</p>
+    <p class="lead">BLite ships on NuGet as one package that brings the engine, the BSON serializer and the source generator. Version 5.4.1 targets .NET 10, .NET 11 and .NET Standard 2.1.</p>
 
     <section>
       <h2>NuGet package</h2>
@@ -13,7 +13,7 @@
 
       <p>Or as a reference in your <code>.csproj</code>:</p>
       <pre><code>&lt;<span class="keyword">ItemGroup</span>&gt;
-  &lt;<span class="keyword">PackageReference</span> <span class="type">Include</span>=<span class="string">"BLite"</span> <span class="type">Version</span>=<span class="string">"5.4.0"</span> /&gt;
+  &lt;<span class="keyword">PackageReference</span> <span class="type">Include</span>=<span class="string">"BLite"</span> <span class="type">Version</span>=<span class="string">"5.4.1"</span> /&gt;
 &lt;/<span class="keyword">ItemGroup</span>&gt;</code></pre>
     </section>
 

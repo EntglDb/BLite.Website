@@ -9,7 +9,7 @@ const route = useRoute()
 const BASE_URL = 'https://blitedb.com'
 const mobileMenuOpen = ref(false)
 
-const STUDIO_VERSION = '5.4.0'
+const STUDIO_VERSION = '5.4.1'
 const STUDIO_BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${STUDIO_VERSION}`
 const studioDownloads = [
   { label: 'Windows MSI', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-win-x64.msi` },

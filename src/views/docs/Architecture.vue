@@ -1,7 +1,7 @@
 <template>
   <div class="doc-page">
     <h1>Architecture</h1>
-    <p class="lead">How BLite stores pages, writes and commits transactions, detects conflicts, keys its indexes and recovers after a crash, as of 5.4.0.</p>
+    <p class="lead">How BLite stores pages, writes and commits transactions, detects conflicts, keys its indexes and recovers after a crash, as of 5.4.1.</p>
 
     <section>
       <h2>Storage engine</h2>
