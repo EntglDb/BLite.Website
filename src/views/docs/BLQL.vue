@@ -205,20 +205,19 @@ col.Query(f).And(<span class="type">BlqlFilter</span>.Exists(<span class="string
     <span class="string">"$nearVector"</span>: {
       <span class="string">"$vector"</span>: [<span class="number">0.1</span>, <span class="number">0.2</span>, <span class="number">0.9</span>],
       <span class="string">"$k"</span>:      <span class="number">10</span>,          <span class="comment">// default 10</span>
-      <span class="string">"$metric"</span>: <span class="string">"cosine"</span>     <span class="comment">// default "cosine"</span>
+      <span class="string">"$metric"</span>: <span class="string">"cosine"</span>     <span class="comment">// optional: the index's metric</span>
     }
   }
 }
 <span class="type">BlqlFilter</span>.NearVector(<span class="string">"embedding"</span>, queryVec, k: <span class="number">10</span>);</code></pre>
-      <div class="warning-box">
-        <div class="warning-header"><code>$nearVector</code> does not search</div>
-        <p>
-          In 5.4.0 BLQL parses <code>$nearVector</code> but runs no vector search: the filter matches every document, and
-          <code>.Take(k)</code> returns the first <em>k</em> documents in scan order, not the nearest ones.
-          For nearest-neighbour search, use <code>VectorSearchAsync</code> on the collection's HNSW index:
-        </p>
-        <pre><code><span class="keyword">await foreach</span> (<span class="keyword">var</span> d <span class="keyword">in</span> col.VectorSearchAsync(<span class="string">"idx_embedding"</span>, queryVec, k: <span class="number">10</span>)) { ... }</code></pre>
-      </div>
+      <p>Since 5.4.1, <code>$nearVector</code> runs on the field's HNSW vector index, which must exist (<code>CreateVectorIndexAsync</code> on the <router-link to="/docs/dynamic-api">schema-less API</router-link>). The query takes the <em>k</em> nearest documents, nearest first:</p>
+      <ul>
+        <li>Other conditions joined with <code>$and</code> filter those <em>k</em> documents, so fewer than <em>k</em> can come back.</li>
+        <li>An explicit sort reorders the <em>k</em> results; <code>Skip</code>, <code>Take</code> and projection apply after it. <code>Count</code>, <code>First</code> and <code>Any</code> work on the same results.</li>
+        <li><code>$metric</code> can be <code>"cosine"</code>, <code>"l2"</code> (<code>"euclidean"</code>) or <code>"dotproduct"</code> (<code>"dot"</code>). Leave it out to use the index's metric.</li>
+        <li>The query throws when the field has no vector index, when <code>$metric</code> or the vector's length differs from the index, when there is more than one <code>$nearVector</code>, or when it sits inside <code>$or</code>, <code>$nor</code>, <code>$not</code> or <code>$elemMatch</code>.</li>
+      </ul>
+      <p>In 5.4.0 and earlier, <code>$nearVector</code> matched every document and <code>.Take(k)</code> returned the first <em>k</em> in scan order; on those versions, use <code>VectorSearchAsync</code> on the collection instead.</p>
     </section>
 
     <section>
