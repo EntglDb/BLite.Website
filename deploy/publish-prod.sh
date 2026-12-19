@@ -16,6 +16,9 @@
 #   deploy/publish-prod.sh                # usa il default blitedb.com
 #   deploy/publish-prod.sh blitedb.com
 #
+# Le direttive nginx del dominio (pagine .html prerenderizzate, fallback su index.html)
+# non sono applicate da questo script: vedi deploy/nginx-directives.conf.
+#
 # Richiede: deploy/.env compilato (vedi deploy/.env.example), accesso SSH root/admin
 # al server Plesk, rsync installato sia in locale che sul server.
 
