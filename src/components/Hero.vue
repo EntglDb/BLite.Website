@@ -26,8 +26,8 @@ const results = [
           </a>
         </div>
         <p class="release">
-          <router-link to="/docs/transactions">{{ VERSION }}</router-link>
-          <span>write-write conflict detection, WAL sync modes, order-preserving dynamic index keys</span>
+          <router-link to="/docs/blql">{{ VERSION }}</router-link>
+          <span>$nearVector searches the vector index, undeclared collections are kept on open</span>
         </p>
       </div>
 
