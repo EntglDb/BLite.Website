@@ -9,7 +9,7 @@ const route = useRoute()
 const BASE_URL = 'https://blitedb.com'
 const mobileMenuOpen = ref(false)
 
-const STUDIO_VERSION = '5.4.1'
+const STUDIO_VERSION = '5.5.0'
 const STUDIO_BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${STUDIO_VERSION}`
 const studioDownloads = [
   { label: 'Windows MSI', url: `${STUDIO_BASE}/BLite.Studio-${STUDIO_VERSION}-win-x64.msi` },
@@ -59,6 +59,7 @@ useHead(() => {
           <router-link to="/docs">Docs</router-link>
           <router-link to="/server">Server</router-link>
           <router-link to="/studio">Studio</router-link>
+          <router-link to="/vscode">VS Code</router-link>
           <router-link to="/comparisons">Comparisons</router-link>
           <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener" class="github-link">GitHub <ArrowUpRight :size="14" :stroke-width="1.5" /></a>
         </nav>
@@ -75,6 +76,7 @@ useHead(() => {
         <router-link to="/docs">Docs</router-link>
         <router-link to="/server">Server</router-link>
         <router-link to="/studio">Studio</router-link>
+        <router-link to="/vscode">VS Code</router-link>
         <router-link to="/comparisons">Comparisons</router-link>
         <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -107,6 +109,7 @@ useHead(() => {
           <div class="footer-dl-links">
             <a href="https://github.com/EntglDb/BLite" target="_blank" rel="noopener">GitHub</a>
             <a href="https://www.nuget.org/packages/BLite" target="_blank" rel="noopener">NuGet</a>
+            <a href="https://marketplace.visualstudio.com/items?itemName=EntglDb.blite" target="_blank" rel="noopener">VS Code extension</a>
             <a href="https://github.com/EntglDb/BLite/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
           </div>
         </div>

@@ -115,7 +115,14 @@
 
   <url>
     <loc>https://blitedb.com/studio</loc>
-    <lastmod>2026-03-07</lastmod>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://blitedb.com/vscode</loc>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

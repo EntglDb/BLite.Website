@@ -193,6 +193,23 @@ modelBuilder.Entity&lt;<span class="type">Order</span>&gt;()
 <span class="keyword">var</span> customers = db.Customers.AsQueryable()
     .Where(c => c.Address.City == <span class="string">"Milan"</span>)
     .ToList();</code></pre>
+
+      <h3>Indexes on several properties</h3>
+      <p>Select the properties with an anonymous type. A unique compound index refuses a second document with the same combination of values, nulls included:</p>
+      <pre><code><span class="keyword">await</span> db.Bookings.CreateIndexAsync(b => <span class="keyword">new</span> { b.Room, b.Day }, <span class="string">"room_day"</span>, unique: <span class="keyword">true</span>);
+
+<span class="comment">// Read a range: each bound has a value for every property</span>
+<span class="keyword">await foreach</span> (<span class="keyword">var</span> b <span class="keyword">in</span> db.Bookings.QueryIndexAsync(<span class="string">"room_day"</span>,
+    <span class="keyword">new</span> { Room = <span class="number">7</span>, Day = <span class="number">1</span> },
+    <span class="keyword">new</span> { Room = <span class="number">7</span>, Day = <span class="number">31</span> })) { ... }</code></pre>
+      <ul>
+        <li>LINQ queries do not use compound indexes yet. Add an index on a single property for those.</li>
+        <li>The selector can contain only properties; anything else, such as <code>b.Guest.ToUpper()</code>, throws <code>ArgumentException</code>.</li>
+        <li>Up to 5.4 these indexes did not work: queries on their first property returned nothing, and unique ones refused valid documents and accepted duplicates. 5.5.0 rebuilds them on the first open. Do not go back to 5.4 on a database that has them.</li>
+      </ul>
+
+      <h3>Types an index does not speed up</h3>
+      <p>Filters and sorts on <code>byte</code>, <code>sbyte</code>, <code>short</code>, <code>ushort</code>, <code>uint</code> and <code>ulong</code> properties read the documents even when the property is indexed. Results are the same; use <code>int</code> or <code>long</code> for a property you search often.</p>
     </section>
 
     <section>

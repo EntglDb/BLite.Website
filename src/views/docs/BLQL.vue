@@ -75,6 +75,18 @@
       </ul>
       <p>JSON numbers are read as Int32 when they fit, then Int64, then Double.</p>
 
+      <h3>Fields inside other documents</h3>
+      <p>Since 5.5.0 a field can be a path into nested documents, in filters and in sorts:</p>
+      <pre><code>{ <span class="string">"address.city"</span>: <span class="string">"Rome"</span>, <span class="string">"address.zip"</span>: { <span class="string">"$gte"</span>: <span class="number">100</span> } }
+<span class="type">BlqlFilter</span>.Eq(<span class="string">"address.city"</span>, <span class="string">"Rome"</span>)</code></pre>
+      <ul>
+        <li>A B-tree index on the same path is used as for any other field.</li>
+        <li>A path does not enter the elements of an array: use <code>$elemMatch</code> for those.</li>
+        <li>Projections take top-level fields only.</li>
+        <li>If a document also has a field whose own name is <code>address.city</code>, the nested value wins.</li>
+      </ul>
+      <p>Earlier versions accepted such a filter but matched nothing, or every document with <code>$ne</code> and <code>$exists: false</code>.</p>
+
       <h3>Set operators</h3>
       <pre><code>{ <span class="string">"role"</span>: { <span class="string">"$in"</span>:  [<span class="string">"admin"</span>, <span class="string">"mod"</span>] } }     <span class="type">BlqlFilter</span>.In(<span class="string">"role"</span>, <span class="string">"admin"</span>, <span class="string">"mod"</span>)
 { <span class="string">"role"</span>: { <span class="string">"$nin"</span>: [<span class="string">"banned"</span>] } }           <span class="type">BlqlFilter</span>.Nin(<span class="string">"role"</span>, <span class="string">"banned"</span>)</code></pre>
@@ -243,6 +255,7 @@ col.Query(filter)
       <h2>Index use</h2>
       <p>A query reads through a B-tree index when the whole filter is one comparison (<code>$eq</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code>) on an indexed field, or an AND of two such comparisons on the same field (a range). Any other filter scans the collection. Either way the full filter is applied to every candidate, so an index changes the cost, not the result.</p>
       <ul>
+        <li>Only indexes created through the schema-less API are used. On a typed collection a query scans the documents (since 5.5.0), because the order of a typed index depends on the .NET type.</li>
         <li>An ObjectId range does not use the index, because index order is not <code>ObjectId</code> order; an ObjectId equality does.</li>
         <li>A single-key sort is served from the index only when the filter bounds that same field. Otherwise the matches are sorted in memory, which keeps documents that lack the field or hold a type the index does not key (since 5.4.0).</li>
       </ul>

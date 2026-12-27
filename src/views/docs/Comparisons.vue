@@ -1,7 +1,7 @@
 <template>
   <div class="doc-page comparisons-page">
     <h1>Comparisons</h1>
-    <p class="lead">How BLite 5.4 compares with LiteDB, SQLite, Couchbase Lite and DuckDB as embedded storage for .NET: data model, features, measured performance, and when each one is the better choice.</p>
+    <p class="lead">How BLite 5.5 compares with LiteDB, SQLite, Couchbase Lite and DuckDB as embedded storage for .NET: data model, features, measured performance, and when each one is the better choice.</p>
 
     <section>
       <h2>The embedded options</h2>
@@ -11,13 +11,13 @@
 
     <section>
       <h2>Feature comparison</h2>
-      <p>BLite values come from the 5.4.1 source and README. Values for the other engines are limited to documented features; a dash means the point is not covered here, so check that project's documentation.</p>
+      <p>BLite values come from the 5.5.0 source and README. Values for the other engines are limited to documented features; a dash means the point is not covered here, so check that project's documentation.</p>
       <div class="table-wrap">
         <table class="matrix">
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="is-blite">BLite 5.4</th>
+              <th class="is-blite">BLite 5.5</th>
               <th>LiteDB 5</th>
               <th>SQLite</th>
               <th>Couchbase Lite</th>

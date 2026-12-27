@@ -41,7 +41,7 @@ const groups = [
       { name: 'Change data capture', text: 'Watch() on any collection returns an IObservable of inserts, updates and deletes, with or without the document.', to: '/docs/cdc' },
       { name: 'Audit trail and metrics', text: 'An audit sink for every write, BLiteMetrics counters and OpenTelemetry spans.', to: '/docs/audit-trail' },
       { name: 'GDPR toolkit', text: '[PersonalData] tagging, subject export, retention policies and secure erase.', to: '/docs/gdpr' },
-      { name: 'Runs where .NET runs', text: 'net10.0, net11.0 and netstandard2.1, so Unity, MAUI and older .NET too. BLite Studio browses the files on Windows, Linux and macOS.', to: '/docs/installation' },
+      { name: 'Runs where .NET runs', text: 'net10.0, net11.0 and netstandard2.1, so Unity, MAUI and older .NET too. BLite Studio and the VS Code extension open the files.', to: '/docs/installation' },
     ],
   },
 ]
