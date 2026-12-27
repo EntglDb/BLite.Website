@@ -92,7 +92,7 @@
     <section>
       <h2>Supported types</h2>
       <ul>
-        <li><strong>Primitives:</strong> <code>int</code>, <code>long</code>, <code>byte</code>, <code>float</code>, <code>double</code>, <code>decimal</code> (stored as Decimal128), <code>bool</code>, <code>string</code>, <code>Guid</code>, <code>byte[]</code></li>
+        <li><strong>Primitives:</strong> <code>int</code>, <code>long</code>, <code>byte</code>, <code>sbyte</code>, <code>short</code>, <code>ushort</code>, <code>uint</code>, <code>ulong</code> (the last five since 5.5.0), <code>float</code>, <code>double</code>, <code>decimal</code> (stored as Decimal128), <code>bool</code>, <code>string</code>, <code>Guid</code>, <code>byte[]</code></li>
         <li><strong>Dates and times:</strong> <code>DateTime</code>, <code>DateTimeOffset</code>, <code>TimeSpan</code>, <code>DateOnly</code>, <code>TimeOnly</code></li>
         <li><strong>Collections:</strong> <code>List&lt;T&gt;</code>, <code>T[]</code>, <code>IEnumerable&lt;T&gt;</code>, <code>ICollection&lt;T&gt;</code>, <code>IList&lt;T&gt;</code>, <code>HashSet&lt;T&gt;</code>, of primitives or of nested objects</li>
         <li><strong>Dictionaries:</strong> <code>Dictionary&lt;TKey, TValue&gt;</code> with primitive keys and values, stored as an array of alternating keys and values</li>

@@ -1,7 +1,7 @@
 <template>
   <div class="doc-page">
     <h1>Installation</h1>
-    <p class="lead">BLite ships on NuGet as one package that brings the engine, the BSON serializer and the source generator. Version 5.4.1 targets .NET 10, .NET 11 and .NET Standard 2.1.</p>
+    <p class="lead">BLite ships on NuGet as one package that brings the engine, the BSON serializer and the source generator. Version 5.5.0 targets .NET 10, .NET 11 and .NET Standard 2.1.</p>
 
     <section>
       <h2>NuGet package</h2>
@@ -13,7 +13,7 @@
 
       <p>Or as a reference in your <code>.csproj</code>:</p>
       <pre><code>&lt;<span class="keyword">ItemGroup</span>&gt;
-  &lt;<span class="keyword">PackageReference</span> <span class="type">Include</span>=<span class="string">"BLite"</span> <span class="type">Version</span>=<span class="string">"5.4.1"</span> /&gt;
+  &lt;<span class="keyword">PackageReference</span> <span class="type">Include</span>=<span class="string">"BLite"</span> <span class="type">Version</span>=<span class="string">"5.5.0"</span> /&gt;
 &lt;/<span class="keyword">ItemGroup</span>&gt;</code></pre>
     </section>
 
@@ -43,6 +43,18 @@
         </table>
       </div>
       <p>BLite.Caching moved from <code>net8.0</code> to these three targets in 5.4.0.</p>
+    </section>
+
+    <section>
+      <h2>Upgrading to 5.5.0</h2>
+      <ul>
+        <li><strong>Typed collections are checked once.</strong> The first time 5.5 opens a typed collection written by 5.4 or earlier, it compares the indexes with the documents and rebuilds them if they do not match. This takes one pass over the collection.</li>
+        <li><strong>Compound indexes are rebuilt.</strong> Do not go back to 5.4 on a database that has them. See <router-link to="/docs/querying">Querying</router-link>.</li>
+        <li><strong>Some schema-less writes are refused.</strong> A change to a typed collection that would leave an index wrong now throws. See <router-link to="/docs/dynamic-api">Schema-less API</router-link>.</li>
+        <li><strong>Small and unsigned integers are saved.</strong> <code>sbyte</code>, <code>short</code>, <code>ushort</code>, <code>uint</code> and <code>ulong</code> properties were skipped before; documents written earlier read back 0 until they are saved again.</li>
+        <li><strong>Lost key-value entries come back.</strong> See <router-link to="/docs/kv-store">Key-value store</router-link>.</li>
+      </ul>
+      <p>The full list is in the <a href="https://github.com/EntglDb/BLite/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.</p>
     </section>
 
     <section>

@@ -57,8 +57,33 @@ kv.Set(<span class="string">"session:abc"</span>, <span class="type">Encoding</s
             <p>
                 Keys are strings of at most 255 UTF-8 bytes. A value must fit
                 in one page together with its key; a larger one throws
-                <code>InvalidOperationException</code>.
+                <code>InvalidOperationException</code> and, since 5.5.0, leaves
+                the old value in place.
             </p>
+        </section>
+
+        <section>
+            <h2>Size and concurrent use</h2>
+            <p>
+                Since 5.5.0 the store grows with the file and is safe to use
+                from several threads. Up to 5.4 its page directory was full at
+                about 12 MB with the default settings, and keys added after
+                that were lost when the database was opened again.
+            </p>
+            <ul>
+                <li>
+                    The first open with 5.5 finds the lost keys. If the
+                    directory is full it reads the header of every page, once.
+                </li>
+                <li>
+                    A key that was lost, set again and then deleted can come
+                    back with its old value.
+                </li>
+                <li>
+                    Earlier versions still read only the first part of a larger
+                    store, and lose the keys they add to it.
+                </li>
+            </ul>
         </section>
 
         <section>

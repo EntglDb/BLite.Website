@@ -250,6 +250,27 @@ Console.WriteLine(replaced.Inserted); <span class="comment">// false</span>
     </section>
 
     <section>
+      <h2>Collections of a DocumentDbContext</h2>
+      <p>
+        <code>BLiteEngine</code> can open a file written by a <code>DocumentDbContext</code> and change its documents. Since 5.5.0 such
+        a write updates the typed indexes with the keys the application would write. Before, it left them wrong, and typed queries
+        missed documents or returned stale ones.
+      </p>
+      <ul>
+        <li>
+          If the key cannot be derived, the write throws <code>BLiteValidationException</code> and changes nothing. This happens for a
+          field that belongs to a compound index, or whose property is renamed or has a value converter. Updates that leave those
+          fields alone go through.
+        </li>
+        <li>Queries here do not use typed indexes: they scan the documents, which is slower on large collections.</li>
+        <li>
+          Indexes damaged by earlier versions are repaired the first time a <code>DocumentDbContext</code> of 5.5 opens the collection.
+          A read-only database is not repaired.
+        </li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Sessions</h2>
       <p>
         <code>engine.OpenSession()</code> returns a <code>BLiteSession</code> with its own transaction context, for a server that shares

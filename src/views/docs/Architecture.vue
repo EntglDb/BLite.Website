@@ -1,7 +1,7 @@
 <template>
   <div class="doc-page">
     <h1>Architecture</h1>
-    <p class="lead">How BLite stores pages, writes and commits transactions, detects conflicts, keys its indexes and recovers after a crash, as of 5.4.1.</p>
+    <p class="lead">How BLite stores pages, writes and commits transactions, detects conflicts, keys its indexes and recovers after a crash, as of 5.5.0.</p>
 
     <section>
       <h2>Storage engine</h2>
@@ -148,6 +148,7 @@
 
       <h4>Typed index keys</h4>
       <p>Keys are encoded so that comparing bytes gives the order of the values: integers and doubles big-endian with the sign bit flipped, decimals with an exact order-preserving encoding (5.2.0). <code>-0.0</code> and <code>+0.0</code> share one key (5.3.0, #252), and every NaN takes one key, below <code>-Infinity</code>, where <code>double.CompareTo</code> puts it (5.4.0, #327); indexes holding the old NaN key are rebuilt on open.</p>
+      <p>Since 5.5.0 each typed index records the kind of its keys, so the schema-less API can write the same ones, and a compound index has a key made of the keys of its properties, in order. The first time a typed collection of 5.4 or earlier is opened, its indexes are compared with its documents and rebuilt if they do not match; compound ones always are. On 300,000 documents with 2 indexes the check took about 0.3 s, and a rebuild about 9 s.</p>
 
       <h4>Dynamic index keys</h4>
       <p>Since 5.4.0 (#342) B-tree indexes on a <code>DynamicCollection</code> key every number in one order by exact value: <code>5</code>, <code>5L</code>, <code>5.0</code> and <code>5.00m</code> share a key, so a bound of any numeric type finds values of every numeric type. An <code>Int64</code> or <code>Decimal128</code> that no double holds exactly gets the largest double below it plus an exact suffix, so values above 2<sup>53</sup> keep distinct keys. Decimal128 and Boolean values are now indexed.</p>

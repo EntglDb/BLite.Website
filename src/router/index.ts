@@ -2,6 +2,7 @@ import { type RouteRecordRaw } from 'vue-router'
 import Home from '../views/Home.vue'
 import Docs from '../views/Docs.vue'
 import Studio from '../views/Studio.vue'
+import VsCode from '../views/VsCode.vue'
 import ServerDocs from '../views/ServerDocs.vue'
 import ServerOverview from '../views/server-docs/Overview.vue'
 import ServerInstallation from '../views/server-docs/ServerInstallation.vue'
@@ -236,6 +237,15 @@ export const routes: RouteRecordRaw[] = [
         meta: {
             title: 'BLite Studio – GUI for Embedded NoSQL Databases (.NET)',
             description: 'Download BLite Studio, the official cross-platform GUI for browsing, querying, and managing BLite embedded NoSQL databases. Available for Windows, Linux, and macOS.'
+        }
+    },
+    {
+        path: '/vscode',
+        name: 'vscode',
+        component: VsCode,
+        meta: {
+            title: 'BLite for VS Code – Browse, Query & Edit Embedded .NET Databases',
+            description: 'A Visual Studio Code extension for BLite databases: a fast document grid with simple filters, JSON editing that keeps BSON types, undo, indexes, import, export and C# class generation.'
         }
     },
     {

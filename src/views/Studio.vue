@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpRight, Download } from 'lucide-vue-next'
 
-const VERSION = '5.4.1'
+const VERSION = '5.5.0'
 const BASE = `https://github.com/EntglDb/BLite/releases/download/studio-v${VERSION}`
 
 const downloads = [
@@ -139,6 +139,7 @@ const rows = [
           Release notes for every version are on
           <a href="https://github.com/EntglDb/BLite/releases" target="_blank" rel="noopener">GitHub Releases</a>.
           Studio queries with <router-link to="/docs/blql">BLQL</router-link>.
+          To work on a database in your editor, use the <router-link to="/vscode">VS Code extension</router-link>.
         </p>
       </div>
     </section>

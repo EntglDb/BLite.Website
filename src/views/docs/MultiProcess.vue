@@ -114,6 +114,7 @@
 <span class="keyword">var</span> crypto = <span class="type">CryptoOptions</span>.FromMasterKey(masterKey);   <span class="comment">// or new CryptoOptions("passphrase")</span>
 
 <span class="keyword">using var</span> engine = <span class="keyword">new</span> <span class="type">BLiteEngine</span>(<span class="string">"secure.blite"</span>, crypto, baseConfig: multiProcessBase);</code></pre>
+      <p>Since 5.5.0 a <code>DocumentDbContext</code> with a passphrase honours <code>AllowMultiProcessAccess</code> too, and both it and <code>BLiteEngine</code> honour the <code>LockTimeout</code> of <code>baseConfig</code>. Before, they were ignored.</p>
     </section>
 
     <section>

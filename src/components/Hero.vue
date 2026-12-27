@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
 
-const VERSION = '5.4.1'
+const VERSION = '5.5.0'
 
 const results = [
   { id: '6750a1c2e4b0f3', customer: 'Ada', total: '128.40', placed: '2026-11-28' },
@@ -26,8 +26,8 @@ const results = [
           </a>
         </div>
         <p class="release">
-          <router-link to="/docs/blql">{{ VERSION }}</router-link>
-          <span>$nearVector searches the vector index, undeclared collections are kept on open</span>
+          <router-link to="/vscode">{{ VERSION }}</router-link>
+          <span>A VS Code extension, BLQL on nested fields, compound indexes fixed</span>
         </p>
       </div>
 
